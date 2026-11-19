@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-06-29T18:14:12.535859+00:00",
+  "created_at_utc": "2026-07-06T04:15:44.972720+00:00",
   "estimator": {
     "dollar_backtransform": "coefficient * median(SalePrice)",
     "final_stage": "OLS on residuals with HC3 robust standard errors",

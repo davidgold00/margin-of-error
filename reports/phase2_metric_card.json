@@ -38,10 +38,44 @@
     "secondary_empirical_coverage": 0.815068493150685,
     "secondary_nominal_coverage": 0.8
   },
-  "created_at_utc": "2026-06-28T06:43:45.679806+00:00",
+  "created_at_utc": "2026-07-06T04:15:32.126242+00:00",
   "economics_config_snapshot": {
     "acquisition_arv_factor": 0.7,
     "arv_normal_z": 1.645,
+    "backtest_acquisition_regimes": {
+      "conservative_flip": 0.7,
+      "ibuyer": 0.85
+    },
+    "causal_renovation_uplifts": {
+      "BsmtFinType1_per_step": 2428.54,
+      "BsmtFullBath_per_unit": 8519.86,
+      "ExterQual_per_step": 5633.52,
+      "FireplaceQu_per_step": 1698.6,
+      "FullBath_per_unit": 2491.79,
+      "GarageFinish_per_step": 3524.19,
+      "HalfBath_per_unit": 2480.85,
+      "HeatingQC_per_step": 1547.93,
+      "KitchenQual_per_step": 4450.3
+    },
+    "causal_tier_uplift_features": {
+      "minimal": [
+        "HeatingQC_per_step",
+        "FireplaceQu_per_step",
+        "GarageFinish_per_step"
+      ],
+      "moderate": [
+        "KitchenQual_per_step",
+        "HalfBath_per_unit",
+        "ExterQual_per_step"
+      ],
+      "substantial": [
+        "KitchenQual_per_step",
+        "FullBath_per_unit",
+        "BsmtFullBath_per_unit",
+        "BsmtFinType1_per_step",
+        "GarageFinish_per_step"
+      ]
+    },
     "financing_assumption": "cash",
     "holding_cost_monthly_pct": 0.008,
     "holding_period_months_base": 4.0,
@@ -74,7 +108,8 @@
       "minimum_underwrite_margin_buffer_usd": 15000.0,
       "refer_prob_above_min_margin": 0.5,
       "refer_prob_loss_max": 0.3
-    }
+    },
+    "use_causal_uplifts": true
   },
   "headline": {
     "approve_count": 127,
