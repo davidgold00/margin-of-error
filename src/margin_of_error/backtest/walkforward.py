@@ -1,7 +1,7 @@
 """Phase 4: Walk-forward temporal backtest through the 2006–2010 Ames market.
 
 Simulates an investor deploying an AVM-driven flip-underwriting rule month by
-month across the full De Cock Ames dataset — including the post-2007 downturn.
+month across the full De Cock Ames dataset, including the post-2007 downturn.
 
 Walk-forward methodology (see docs/decisions.md § ADR-022..ADR-026):
     * Sort every sale by (YrSold, MoSold) and never use a future sale to inform a
@@ -9,7 +9,7 @@ Walk-forward methodology (see docs/decisions.md § ADR-022..ADR-026):
       (ADR-005); mixing it in would leak future information.
     * Retrain the point + CQR stack on an EXPANDING window of past-only data
       (annually by default). Each model generation trained on years < Y scores the
-      homes selling in year Y — a strict out-of-time evaluation.
+      homes selling in year Y, a strict out-of-time evaluation.
     * At each retrain the past pool is split into a fit fold (quantile arms + point
       model) and a calibration fold (conformal Q̂), so the intervals are
       calibrated only on data the arms never saw.
@@ -18,10 +18,10 @@ Two ACQUISITION REGIMES are compared to show WHEN uncertainty discipline pays
 (ADR-025): a conservative 70%-rule flip (fat margin) and an aggressive iBuyer that
 buys near model value (thin margin, ≈ how Zillow Offers operated). Within each
 regime, three strategies with identical pricing differ only in the buy gate:
-    1. buy_all           — underwrite every available home (undisciplined baseline).
-    2. naive_point       — buy whenever the POINT estimate shows a profit (trusts the
-                           number; ignores the interval — the Zillow rule).
-    3. uncertainty_aware — buy only when the model is confident enough: the 90% interval
+    1. buy_all          , underwrite every available home (undisciplined baseline).
+    2. naive_point      , buy whenever the POINT estimate shows a profit (trusts the
+                           number; ignores the interval · the Zillow rule).
+    3. uncertainty_aware, buy only when the model is confident enough: the 90% interval
                            is within the width cap AND the modeled loss probability is
                            within tolerance (the regime-agnostic core of ADR-013).
 
@@ -347,7 +347,7 @@ def _flip_fixed_costs(purchase_price: float, flip: FlipConfig) -> float:
 
 def _uncertainty_gate(interval_width: float, prob_loss: float, economics: EconomicsConfig) -> bool:
     """Regime-agnostic core of the underwriting rule (ADR-013): buy only when the
-    model is confident enough — the 90% interval fits the width cap AND the modeled
+    model is confident enough · the 90% interval fits the width cap AND the modeled
     loss probability is within the APPROVE tolerance. The flip-specific $15k
     margin-buffer probability is intentionally omitted: it is meaningless at thin
     iBuyer margins (ADR-026)."""
@@ -673,6 +673,7 @@ def run_and_save(
         result.crash_window,
         summary[SIGNATURE_REGIME],
         save_as="04b_three_strategies_pnl.png",
+        acquisition_factor=result.regime_factors[SIGNATURE_REGIME],
     )
     if CONTRAST_REGIME in result.regime_names:
         plot_backtest_equity(
@@ -681,6 +682,7 @@ def run_and_save(
             result.crash_window,
             summary[CONTRAST_REGIME],
             save_as="04c_conservative_regime_pnl.png",
+            acquisition_factor=result.regime_factors[CONTRAST_REGIME],
         )
     return metric_card
 
@@ -692,7 +694,7 @@ def main() -> None:
     cov = card["coverage"]
     print("\n=== Phase 4 headline ===")
     print(
-        f"Realized 90% coverage — pre-crash {cov['pre_crash_empirical']:.1%}, "
+        f"Realized 90% coverage, pre-crash {cov['pre_crash_empirical']:.1%}, "
         f"in-crash {cov['crash_empirical']:.1%} "
         f"({'below target' if cov['coverage_collapsed'] else 'held'})"
     )

@@ -1,5 +1,5 @@
 # ============================================================
-# Margin of Error — Model Configuration
+# Margin of Error, Model Configuration
 # Version: 0.1.0
 # All seeds and splits are fixed for reproducibility.
 # To change any value, update here and re-run from scratch.
@@ -61,8 +61,8 @@ conformal:
   #   train  = 1 - calibration_split - test_split  (fit the quantile models)
   #   calib  = calibration_split                    (compute conformal correction Q̂)
   #   test   = test_split                           (evaluate coverage + width)
-  # 0.15 of 1460 ≈ 219 calibration rows — stable empirical quantiles at α = 0.10.
-  # 0.20 of 1460 ≈ 292 test rows — never touched during fit or calibration.
+  # 0.15 of 1460 ≈ 219 calibration rows, stable empirical quantiles at α = 0.10.
+  # 0.20 of 1460 ≈ 292 test rows, never touched during fit or calibration.
   calibration_split: 0.15
   test_split: 0.20
 
@@ -97,7 +97,7 @@ features:
     - MoSold
 
 # ============================================================
-# Phase 4 — walk-forward crash backtest (methodology only).
+# Phase 4, walk-forward crash backtest (methodology only).
 # NOTE: every ECONOMIC parameter (70% rule, transaction/holding costs,
 # underwriting thresholds) is reused from config/economics.yaml `flip`.
 # This block only holds walk-forward *methodology* knobs. See docs/decisions.md.
@@ -119,5 +119,5 @@ backtest:
   warmup_min_train_rows: 400
   # Inclusive [start, end] sale-year range flagged as the downturn regime for
   # coverage-collapse and drawdown reporting. Ames peaked in 2007; prices then
-  # softened through 2010 (a mild decline — the real magnitude is in the metric card).
+  # softened through 2010 (a mild decline, the real magnitude is in the metric card).
   crash_window_years: [2008, 2010]

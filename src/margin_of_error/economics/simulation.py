@@ -6,7 +6,7 @@ parameters come from config/economics.yaml.
 
 The profit model:
 
-    Revenue  = ARV  (after-repair value — sampled from model interval)
+    Revenue  = ARV  (after-repair value, sampled from model interval)
     Costs    = Purchase price
              + Renovation cost (from renovation plan)
              + Acquisition costs (buy_side_pct × purchase)
@@ -172,7 +172,7 @@ def simulate_profit_distribution(
     Models ARV as a uniform distribution over [arv_lower, arv_upper] as a
     conservative, assumption-free approximation. The CQR interval provides
     marginal coverage guarantee; the uniform sampling is a PLACEHOLDER
-    distribution — Phase 2 decision note should document if this is changed
+    distribution · Phase 2 decision note should document if this is changed
     to something more principled (e.g., truncated normal).
 
     Args:
@@ -394,4 +394,4 @@ def underwrite(
     Returns:
         UnderwritingVerdict with decision, reason, and P&L statistics.
     """
-    raise NotImplementedError("Phase 2 not yet implemented — awaiting approval")
+    raise NotImplementedError("Phase 2 not yet implemented, awaiting approval")

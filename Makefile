@@ -11,10 +11,8 @@ STREAMLIT := $(VENV)/bin/streamlit
 # ── Environment ─────────────────────────────────────────────────────────────
 setup:
 	python3 -m venv $(VENV)
-	$(PIP) install --upgrade pip
-	$(PIP) install -e ".[dev]"
+	$(PIP) install -r requirements-lock.txt -e ".[dev]"
 	$(VENV)/bin/pre-commit install
-	$(PIP) freeze > requirements-lock.txt
 	@echo ""
 	@echo "Setup complete. Activate with: source $(VENV)/bin/activate"
 	@echo "Optional causal forest extras: pip install -e '.[causal]'"

@@ -1,6 +1,6 @@
 """Phase 2 economics tests: profit Monte Carlo, the underwriting rule, config keys.
 
-These are fast (no model fitting) — they exercise the decision logic and the
+These are fast (no model fitting), they exercise the decision logic and the
 'no economic constant lives outside config' guarantee.
 """
 
@@ -186,7 +186,7 @@ def test_no_economic_constants_outside_config(repo_root: Path) -> None:
     """Fail if any distinctive economic value is hardcoded in src/ (except config.py).
 
     Parses each module's AST for numeric literals and checks none match a known
-    economic constant — those belong exclusively in config/economics.yaml.
+    economic constant · those belong exclusively in config/economics.yaml.
     """
     src = repo_root / "src" / "margin_of_error"
     offenders: dict[str, set[float]] = {}

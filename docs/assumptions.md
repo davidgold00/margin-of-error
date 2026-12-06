@@ -1,6 +1,6 @@
 # Modeling and Economic Assumptions
 
-Every result in this project sits on top of assumptions — what a renovation
+Every result in this project sits on top of assumptions, what a renovation
 costs, how long a flip takes, what transaction fees run, how the model is
 validated. This file is the complete catalog: **every non-default assumption
 used in any phase, with its rationale, its source, and a sensitivity flag**
@@ -9,7 +9,7 @@ indicating how much the conclusions would move if the assumption is wrong.
 Three things make this catalog more than documentation:
 
 1. **No buried constants.** Every economic parameter lives in
-   `config/economics.yaml` or `config/model.yaml`, never hard-coded — a test
+   `config/economics.yaml` or `config/model.yaml`, never hard-coded, a test
    in the suite enforces this. If you disagree with an assumption, change the
    YAML value and re-run; the metric cards will regenerate under your number.
 2. **Placeholders are labeled.** Values marked **PLACEHOLDER** are documented
@@ -31,22 +31,22 @@ ADR log, `docs/decisions.md`.
 
 | Parameter | Value | Rationale | Source | Sensitivity |
 |---|---|---|---|---|
-| `buy_side_pct` | 1% | Buyer closing costs (title, escrow, inspection, origination fees). Conservative mid-point of 0.5–2% range. | Stated estimate | Low — varies by state but narrow range |
-| `sell_side_pct` | 6% | Total commission (buyer + seller agents). Traditional split. Post-2024 NAR settlement may lower this in practice. | NAR historical average | Medium — test at 4.5% and 6% |
+| `buy_side_pct` | 1% | Buyer closing costs (title, escrow, inspection, origination fees). Conservative mid-point of 0.5–2% range. | Stated estimate | Low, varies by state but narrow range |
+| `sell_side_pct` | 6% | Total commission (buyer + seller agents). Traditional split. Post-2024 NAR settlement may lower this in practice. | NAR historical average | Medium, test at 4.5% and 6% |
 
 ### Holding Costs
 
 | Parameter | Value | Rationale | Source | Sensitivity |
 |---|---|---|---|---|
-| `monthly_cost_pct` | 0.5% of purchase price / month | Property taxes + hazard insurance + utilities + minor maintenance. Iowa property tax ~1.5% / year; insurance ~0.5%; utilities vary. | Stated estimate — **PLACEHOLDER, Iowa-specific** | High — drives total hold cost |
-| `typical_hold_months` | 6 months | Industry rule of thumb for light-to-medium renovation. Does not account for permit delays (which can add 2–4 months in some markets). | Stated assumption | High — test at 4 and 9 months |
+| `monthly_cost_pct` | 0.5% of purchase price / month | Property taxes + hazard insurance + utilities + minor maintenance. Iowa property tax ~1.5% / year; insurance ~0.5%; utilities vary. | Stated estimate, **PLACEHOLDER, Iowa-specific** | High, drives total hold cost |
+| `typical_hold_months` | 6 months | Industry rule of thumb for light-to-medium renovation. Does not account for permit delays (which can add 2–4 months in some markets). | Stated assumption | High, test at 4 and 9 months |
 
 ### Financing
 
 | Parameter | Value | Rationale | Source | Sensitivity |
 |---|---|---|---|---|
-| `hard_money_rate` | 10% annual | U.S. hard-money/bridge loan rates in 2023–2024 ranged 9–13%. Mid-range. The 2006–2010 era rates were lower (~8–10%); Phase 4 should use a time-varying series. | Stated estimate — **PLACEHOLDER for Phase 4** | High |
-| `ltv` | 80% | Optimistic hard-money LTV. Conservative underwriting uses 65–70%. | Stated assumption | Medium — test at 70% |
+| `hard_money_rate` | 10% annual | U.S. hard-money/bridge loan rates in 2023–2024 ranged 9–13%. Mid-range. The 2006–2010 era rates were lower (~8–10%); Phase 4 should use a time-varying series. | Stated estimate, **PLACEHOLDER for Phase 4** | High |
+| `ltv` | 80% | Optimistic hard-money LTV. Conservative underwriting uses 65–70%. | Stated assumption | Medium, test at 70% |
 
 ### Renovation Costs
 
@@ -57,17 +57,17 @@ investment decision.
 
 | Renovation | Estimated Cost | Source |
 |---|---|---|
-| Minor kitchen remodel | $27,000 | Remodeling Mag Cost vs. Value 2023, national avg — **PLACEHOLDER** |
-| Full bathroom addition | $49,000 | Remodeling Mag 2023 — **PLACEHOLDER** |
-| Minor bathroom remodel | $11,000 | Remodeling Mag 2023 — **PLACEHOLDER** |
-| Basement finish | $35/sqft | Wide range: $25–75/sqft depending on finish level — **PLACEHOLDER** |
+| Minor kitchen remodel | $27,000 | Remodeling Mag Cost vs. Value 2023, national avg, **PLACEHOLDER** |
+| Full bathroom addition | $49,000 | Remodeling Mag 2023, **PLACEHOLDER** |
+| Minor bathroom remodel | $11,000 | Remodeling Mag 2023, **PLACEHOLDER** |
+| Basement finish | $35/sqft | Wide range: $25–75/sqft depending on finish level, **PLACEHOLDER** |
 
 ### Profit Thresholds
 
 | Parameter | Value | Rationale | Source |
 |---|---|---|---|
-| `minimum_margin_pct` | 10% of ARV | After all costs, a 10% margin of ARV provides headroom for ~2 standard deviations of typical cost overrun at the project scale. The "70% rule" (buy at 70% of ARV minus repairs) implies ~30% gross margin, but after transaction and holding costs a 10% net is realistic. | Stated assumption — **PLACEHOLDER; subject to Phase 2 sensitivity analysis** |
-| `min_absolute_usd` | $20,000 | Floor to ensure deals make economic sense irrespective of home price. Roughly compensates for 6–8 months of management time at a modest opportunity cost. | Stated assumption — **PLACEHOLDER** |
+| `minimum_margin_pct` | 10% of ARV | After all costs, a 10% margin of ARV provides headroom for ~2 standard deviations of typical cost overrun at the project scale. The "70% rule" (buy at 70% of ARV minus repairs) implies ~30% gross margin, but after transaction and holding costs a 10% net is realistic. | Stated assumption, **PLACEHOLDER; subject to Phase 2 sensitivity analysis** |
+| `min_absolute_usd` | $20,000 | Floor to ensure deals make economic sense irrespective of home price. Roughly compensates for 6–8 months of management time at a modest opportunity cost. | Stated assumption, **PLACEHOLDER** |
 
 ---
 
@@ -82,10 +82,10 @@ has one coherent, reviewable source of truth. See ADR-012/013/014 in decisions.m
 
 | Parameter | Value | Rationale | Source | Sensitivity |
 |---|---|---|---|---|
-| `acquisition_arv_factor` | 0.70 | Industry "70% rule": Maximum Allowable Offer = 0.70 × ARV − renovation cost. Establishes a ~30% gross margin so a profitable baseline exists and the binding question is whether model *uncertainty* fits inside it. | Industry standard | **High** — the result's sensitivity to this is the key open assumption (ADR-012) |
+| `acquisition_arv_factor` | 0.70 | Industry "70% rule": Maximum Allowable Offer = 0.70 × ARV − renovation cost. Establishes a ~30% gross margin so a profitable baseline exists and the binding question is whether model *uncertainty* fits inside it. | Industry standard | **High**, the result's sensitivity to this is the key open assumption (ADR-012) |
 | `transaction_cost_pct` | 6% of purchase price | Selling commission + transfer taxes + closing, applied per the Phase 2 brief's profit formula. | Industry estimate (iBuyer disclosures, NAR) | Medium |
 | `holding_cost_monthly_pct` | 0.8% / month | Property tax + insurance + utilities + maintenance + opportunity. Cash deal, so no debt carry. | Stated estimate | Medium |
-| `financing_assumption` | cash | Cleanest capital structure for a portfolio project. Leverage would amplify both return and downside; modeled as a Phase 5 case. | Design choice | — |
+| `financing_assumption` | cash | Cleanest capital structure for a portfolio project. Leverage would amplify both return and downside; modeled as a Phase 5 case. | Design choice |, |
 
 ### Holding period (modeled as a distribution, not a point)
 
@@ -97,7 +97,7 @@ has one coherent, reviewable source of truth. See ADR-012/013/014 in decisions.m
 
 > **Note on the legacy `holding` block:** Phase 1's `holding.typical_hold_months`
 > was 6 (a deterministic point). Phase 2 instead models hold time as a truncated
-> Normal centered at 4 with a tail extending past 6 — a more honest treatment for
+> Normal centered at 4 with a tail extending past 6, a more honest treatment for
 > an uncertainty-focused phase. The legacy block is retained for Phase 1
 > reproducibility; Phase 2 uses only the `flip` block. **Flagged for review.**
 
@@ -105,7 +105,7 @@ has one coherent, reviewable source of truth. See ADR-012/013/014 in decisions.m
 
 | Tier | `cost_usd` | `value_uplift_pct` | Scope | Source |
 |---|---|---|---|---|
-| minimal | $8,000 | 4% | Cosmetic — paint, fixtures, landscaping, minor repairs | HomeAdvisor / Remodeling Mag ranges — **PRIOR, not a finding** |
+| minimal | $8,000 | 4% | Cosmetic: paint, fixtures, landscaping, minor repairs | HomeAdvisor / Remodeling Mag ranges, **PRIOR, not a finding** |
 | moderate | $25,000 | 10% | Kitchen/bath refresh, flooring, lighting | same |
 | substantial | $60,000 | 18% | Structural, full kitchen/bath gut, HVAC, systems | same |
 
@@ -120,7 +120,7 @@ has one coherent, reviewable source of truth. See ADR-012/013/014 in decisions.m
 | Parameter | Value | Rationale | Sensitivity |
 |---|---|---|---|
 | `minimum_underwrite_margin_buffer_usd` | $15,000 | Profit floor below which a months-long illiquid bet is not worth it; P(profit > buffer) drives APPROVE/REFER. | High |
-| `max_acceptable_interval_width_usd` | $60,000 | If the 90% CQR interval is wider than this, DECLINE on uncertainty regardless of the point estimate (the anti-Zillow guardrail). | **High** — near the empirical median width, so it is the dominant gate |
+| `max_acceptable_interval_width_usd` | $60,000 | If the 90% CQR interval is wider than this, DECLINE on uncertainty regardless of the point estimate (the anti-Zillow guardrail). | **High**, near the empirical median width, so it is the dominant gate |
 | `approve_prob_above_min_margin` | 0.65 | "More likely than not, with room to spare" before committing capital. | High |
 | `approve_prob_loss_max` | 0.20 | A flipper cannot survive losing on one in four deals. | High |
 | `refer_prob_above_min_margin` / `refer_prob_loss_max` | 0.50 / 0.30 | Borderline band routed to a human. | Medium |
@@ -147,7 +147,7 @@ has one coherent, reviewable source of truth. See ADR-012/013/014 in decisions.m
 - **Rationale:** Neighborhood is the strongest spatial proxy. Stratifying ensures
   each neighborhood appears proportionally in each fold, reducing optimistic bias
   from spatial clustering.
-- **Limitation:** Not full spatial CV — nearby homes in the same neighborhood can
+- **Limitation:** Not full spatial CV, nearby homes in the same neighborhood can
   still share information across fold boundaries. Logged as backlog.
 
 ### Conformal Calibration
@@ -164,7 +164,7 @@ has one coherent, reviewable source of truth. See ADR-012/013/014 in decisions.m
 - **Assumption:** `OverallQual` is treated as an ordinal integer (1–10) and used
   as a predictor in the point model.
 - **Causal note (Phase 3):** `OverallQual` is a *confounder* in any renovation
-  effect estimation — it reflects build quality that correlates with renovation
+  effect estimation, it reflects build quality that correlates with renovation
   choice but cannot itself be renovated. The causal layer (Phase 3) explicitly
   controls for it in the DML model. Naive regression coefficients on
   "renovatable" features will be confounded by `OverallQual`.

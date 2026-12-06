@@ -78,7 +78,7 @@ class RenovationTier(BaseModel):
     """A single renovation tier: cost to execute and assumed ARV uplift.
 
     The uplift percentages are conservative PRIORS for Phase 2. Phase 3 (causal)
-    replaces them with data-derived estimates — they are assumptions, not findings.
+    replaces them with data-derived estimates, they are assumptions, not findings.
     """
 
     cost_usd: float = Field(gt=0, description="Total renovation budget for this tier")

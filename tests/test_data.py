@@ -1,4 +1,4 @@
-"""Tests for data/ subpackage — loaders, dictionary parser, cleaning."""
+"""Tests for data/ subpackage, loaders, dictionary parser, cleaning."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def test_dictionary_parser_with_real_file(repo_root: Path) -> None:
 
     path = repo_root / "data" / "raw" / "ames" / "data_description.txt"
     if not path.exists():
-        pytest.skip("data_description.txt not found — add data files and re-run")
+        pytest.skip("data_description.txt not found, add data files and re-run")
 
     dictionary = parse_description_file(path)
     assert len(dictionary) > 0
@@ -91,7 +91,7 @@ def test_loader_kaggle_train_not_found(tmp_path: Path) -> None:
 def test_loader_with_real_data(kaggle_train_path: Path | None) -> None:
     """Load and basic-check real Kaggle training data if present."""
     if kaggle_train_path is None:
-        pytest.skip("Kaggle train.csv not found — add data files and re-run")
+        pytest.skip("Kaggle train.csv not found, add data files and re-run")
     assert kaggle_train_path is not None
 
     from margin_of_error.data.loaders import load_kaggle_train

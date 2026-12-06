@@ -7,22 +7,22 @@ return a matplotlib Figure (no side effects, no global state).
 Planned charts (implemented by phase):
 
 Phase 1:
-    plot_residual_distribution  — error histogram showing dollar error vs. flip margin
-    plot_price_error_vs_home_price — dollar error vs. actual home price
-    plot_feature_importance     — horizontal bar chart of top 20 features
+    plot_residual_distribution  · error histogram showing dollar error vs. flip margin
+    plot_price_error_vs_home_price · dollar error vs. actual home price
+    plot_feature_importance     · horizontal bar chart of top 20 features
 
 Phase 2 (CORE):
-    plot_margin_vs_uncertainty  — THE signature chart: scatter of predicted margin
+    plot_margin_vs_uncertainty  · THE signature chart: scatter of predicted margin
                                   vs. interval width, with the diagonal "danger zone"
                                   where uncertainty > margin (PLACEHOLDER until Phase 2)
-    plot_calibration            — reliability diagram: nominal vs. empirical coverage
+    plot_calibration            · reliability diagram: nominal vs. empirical coverage
 
 Phase 3:
-    plot_naive_vs_causal        — coefficient comparison: naive OLS vs. DML estimates
+    plot_naive_vs_causal        · coefficient comparison: naive OLS vs. DML estimates
 
 Phase 4:
-    plot_backtest_equity        — cumulative P&L over 2006–2010 with recession overlay
-    plot_coverage_drift         — interval calibration stability over time
+    plot_backtest_equity        · cumulative P&L over 2006–2010 with recession overlay
+    plot_coverage_drift         · interval calibration stability over time
 """
 
 from __future__ import annotations
@@ -297,12 +297,12 @@ def plot_confrontation(
     flip_margin_high: float,
     save_as: str | None = "02a_confrontation.png",
 ) -> plt.Figure:
-    """Figure 2A — The Confrontation Chart (the hero visual).
+    """Figure 2A, The Confrontation Chart (the hero visual).
 
     X = actual sale price ($); Y = 90% CQR interval width ($). Each point is a
     test home, colored by underwriting verdict. The shaded horizontal band marks
     the plausible flip-margin range. The visual argument: most interval widths sit
-    far above the flip-margin band — the model doesn't know enough to underwrite.
+    far above the flip-margin band, the model doesn't know enough to underwrite.
 
     Args:
         frame: phase2_test_underwriting DataFrame (needs actual_sale_price,
@@ -361,7 +361,7 @@ def plot_zillow_trap(
     top_n: int = 50,
     save_as: str | None = "02b_zillow_trap.png",
 ) -> plt.Figure:
-    """Figure 2B — The Zillow Trap.
+    """Figure 2B, The Zillow Trap.
 
     Take the top-N homes by naive point-estimate profit (what a point model would
     call the best buys). Draw each home's profit uncertainty bar (p10–p90), a
@@ -398,7 +398,7 @@ def plot_zillow_trap(
         fontsize=12.5,
         fontweight="bold",
     )
-    ax.set_xlabel("Profit ($) — bar = 10th–90th percentile, dot = expected")
+    ax.set_xlabel("Simulated profit ($) | Bar: 10th to 90th percentile | Dot: mean")
     ax.set_ylabel(f"Top {top_n} homes by naive point-estimate profit")
     ax.set_yticks([])
     ax.grid(axis="x", alpha=0.25)
@@ -411,7 +411,7 @@ def plot_approval_by_neighborhood(
     min_homes: int = 4,
     save_as: str | None = "02c_approval_by_neighborhood.png",
 ) -> plt.Figure:
-    """Figure 2C — Approval Rate by Neighborhood.
+    """Figure 2C, Approval Rate by Neighborhood.
 
     Bar chart of underwriting approval rate (% APPROVE + REFER) by neighborhood,
     annotated with median interval width. Model uncertainty is not uniform: some
@@ -459,7 +459,7 @@ def plot_calibration(
     nominal_levels: list[float] | np.ndarray | pd.Series,
     save_as: str | None = "02d_calibration.png",
 ) -> plt.Figure:
-    """Figure 2D — calibration reliability diagram.
+    """Figure 2D, calibration reliability diagram.
 
     Plots empirical vs. nominal coverage. Points on the diagonal mean the
     intervals deliver exactly the coverage they promise; deviation is
@@ -499,7 +499,7 @@ def plot_naive_vs_causal(
     effects_df: pd.DataFrame,
     save_as: str | None = "03a_confounding_gap.png",
 ) -> plt.Figure:
-    """Figure 3A — confounding gap: naive OLS vs. DML causal estimates.
+    """Figure 3A, confounding gap: naive OLS vs. DML causal estimates.
 
     Args:
         effects_df: DataFrame from causal/dml.py compare_naive_vs_causal().
@@ -574,7 +574,7 @@ def plot_renovation_decision_matrix(
     effects_df: pd.DataFrame,
     save_as: str | None = "03b_renovation_decision_matrix.png",
 ) -> plt.Figure:
-    """Figure 3B — causal return vs. typical renovation cost."""
+    """Figure 3B, causal return vs. typical renovation cost."""
     import matplotlib.pyplot as plt
 
     frame = effects_df.dropna(subset=["Treatment Cost ($)"]).copy()
@@ -625,7 +625,7 @@ def plot_verdict_flip_distributions(
     economics: EconomicsConfig,
     save_as: str | None = "03c_verdict_flip_distributions.png",
 ) -> plt.Figure:
-    """Figure 3C — before/after profit distributions for changed decisions."""
+    """Figure 3C, before/after profit distributions for changed decisions."""
     import matplotlib.pyplot as plt
     import numpy as np
 
@@ -731,7 +731,7 @@ def _crash_span(backtest_df: pd.DataFrame, ax: plt.Axes) -> None:
         return
     lo = float(crash["period_index"].min()) - 0.5
     hi = float(crash["period_index"].max()) + 0.5
-    ax.axvspan(lo, hi, color="#B0B0B0", alpha=0.22, label="Downturn window")
+    ax.axvspan(lo, hi, color="#B0B0B0", alpha=0.22, label="_nolegend_")
 
 
 def _date_ticks(backtest_df: pd.DataFrame, ax: plt.Axes, every: int = 6) -> None:
@@ -749,11 +749,7 @@ def plot_coverage_drift(
     crash_window: tuple[int, int],
     save_as: str | None = "04a_coverage_over_time.png",
 ) -> plt.Figure:
-    """Figure 4A — realized interval coverage over time (the calibration collapse).
-
-    Plots per-period empirical coverage of the 90% CQR interval against the nominal
-    target. Intervals calibrated on pre-crash data silently under-cover once the
-    regime shifts: the point of Phase 4.
+    """Plot monthly coverage and sale-weighted period averages against the target.
 
     Args:
         backtest_df: tidy per-period frame from BacktestResult.to_dataframe().
@@ -796,7 +792,7 @@ def plot_coverage_drift(
             pre["period_index"].max(),
             color="#2CA02C",
             linewidth=2.4,
-            label=f"Pre-crash avg ({pre_cov:.0%})",
+            label=f"Pre-downturn average ({pre_cov:.1%})",
         )
     if not crash.empty and (crash["n_available"].sum() > 0):
         crash_cov = float(np.average(crash["empirical_coverage"], weights=crash["n_available"]))
@@ -806,29 +802,22 @@ def plot_coverage_drift(
             crash["period_index"].max(),
             color="#D62728",
             linewidth=2.4,
-            label=f"Crash-window avg ({crash_cov:.0%})",
+            label=f"Downturn average ({crash_cov:.1%})",
         )
 
     ax.set_ylim(0, 1.02)
     _date_ticks(backtest_df, ax)
     ax.set_title(
-        f"Interval Coverage Drifts Below Its Promise in the {crash_window[0]}–{crash_window[1]} "
-        "Downturn",
+        f"Sale-price interval coverage in Ames | {crash_window[0]} to {crash_window[1]} shaded",
         fontsize=12.5,
         fontweight="bold",
     )
     ax.set_xlabel("Sale month")
-    ax.set_ylabel("Empirical 90% interval coverage")
+    ax.set_ylabel("Share of sale prices within interval")
     ax.legend(loc="lower left", fontsize=8, ncol=2)
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
     return _save_or_show(fig, save_as)
-
-
-_REGIME_SUBTITLES: dict[str, str] = {
-    "ibuyer": "aggressive iBuyer pricing (buy near model value — the Zillow setup)",
-    "conservative_flip": "conservative 70%-rule pricing (fat margin absorbs the shock)",
-}
 
 
 def plot_backtest_equity(
@@ -837,51 +826,68 @@ def plot_backtest_equity(
     crash_window: tuple[int, int],
     strategy_summary: dict[str, dict[str, float]],
     save_as: str | None = "04b_three_strategies_pnl.png",
+    *,
+    acquisition_factor: float | None = None,
 ) -> plt.Figure:
-    """Figure 4B — cumulative P&L of the three strategies under one acquisition regime.
-
-    Three underwriting rules with identical pricing, differing only in the buy gate,
-    run month-by-month through the Ames downturn. The gap between the lines is the
-    dollar value of accounting for the model's own uncertainty. Under thin iBuyer
-    pricing the naive rule takes the drawdown the disciplined rule sidesteps.
-
-    Args:
-        backtest_df: tidy per-period frame from BacktestResult.to_dataframe().
-        regime: acquisition-regime name (column prefix, e.g. "ibuyer").
-        crash_window: inclusive (start_year, end_year) for the shaded band label.
-        strategy_summary: strategy_summary()[regime] — for max-drawdown labels.
-        save_as: filename under reports/figures/.
-    """
+    """Plot cumulative simulated profit and its distance below the prior peak."""
     import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.ticker import FuncFormatter
 
-    fig, ax = plt.subplots(figsize=(10.5, 6))
-    _crash_span(backtest_df, ax)
+    fig, (profit_ax, drawdown_ax) = plt.subplots(
+        2, 1, sharex=True, figsize=(10.5, 6.4), height_ratios=[1.35, 1], layout="constrained"
+    )
+    for ax in (profit_ax, drawdown_ax):
+        _crash_span(backtest_df, ax)
+        ax.axhline(0, color="#a7abb1", linewidth=0.8)
+        ax.grid(axis="y", alpha=0.22)
+        ax.spines[["top", "right"]].set_visible(False)
 
-    idx = backtest_df["period_index"].to_numpy()
-    for key in ("buy_all", "naive_point", "uncertainty_aware"):
-        cum = backtest_df[f"{regime}__{key}_cum_profit"].to_numpy(dtype=float)
-        dd = strategy_summary.get(key, {}).get("max_drawdown", float("nan"))
-        deals = strategy_summary.get(key, {}).get("total_deals_bought", float("nan"))
-        ax.plot(
-            idx,
-            cum,
-            linewidth=2.4,
-            color=STRATEGY_COLORS[key],
-            label=f"{STRATEGY_LABELS[key]} — {deals:.0f} deals, max DD ${dd:,.0f}",
+    months = backtest_df["period_index"].to_numpy()
+    styles = {
+        "buy_all": ("#777d88", ":"),
+        "naive_point": ("#b03b37", "--"),
+        "uncertainty_aware": ("#2267ab", "-"),
+    }
+    label_by_strategy = {
+        "buy_all": "Buy all",
+        "naive_point": "Point estimate",
+        "uncertainty_aware": "Uncertainty-aware",
+    }
+    for key, (color, style) in styles.items():
+        cumulative = backtest_df[f"{regime}__{key}_cum_profit"].to_numpy(dtype=float)
+        underwater = cumulative - np.maximum.accumulate(cumulative)
+        deals = strategy_summary[key]["total_deals_bought"]
+        max_drawdown = strategy_summary[key]["max_drawdown"]
+        label = label_by_strategy[key]
+        profit_ax.plot(
+            months, cumulative, style, color=color, lw=2.2, label=f"{label} ({deals:,.0f})"
+        )
+        drawdown_ax.plot(
+            months,
+            underwater,
+            style,
+            color=color,
+            lw=2.2,
+            label=f"{label} (${abs(max_drawdown):,.0f})",
         )
 
-    ax.axhline(0, color="#111111", linewidth=1.0)
-    _date_ticks(backtest_df, ax)
-    subtitle = _REGIME_SUBTITLES.get(regime, f"{regime} pricing")
-    ax.set_title(
-        f"Three Strategies Through the Ames {crash_window[0]}–{crash_window[1]} Downturn\n"
-        f"({subtitle})",
-        fontsize=12.5,
-        fontweight="bold",
+    profit_ax.set_ylabel("Cumulative simulated P&L")
+    profit_ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"${value / 1e6:g}M"))
+    drawdown_ax.set_ylabel("P&L below prior peak")
+    drawdown_ax.yaxis.set_major_formatter(
+        FuncFormatter(lambda value, _: f"{'−' if value < 0 else ''}${abs(value) / 1e3:g}K")
     )
-    ax.set_xlabel("Sale month")
-    ax.set_ylabel("Cumulative realized P&L ($)")
-    ax.legend(loc="upper left", fontsize=9)
-    ax.grid(axis="y", alpha=0.25)
-    fig.tight_layout()
+    if not any(summary["max_drawdown"] > 0 for summary in strategy_summary.values()):
+        drawdown_ax.set_yticks([0])
+    drawdown_ax.set_xlabel("Sale month")
+    _date_ticks(backtest_df, drawdown_ax)
+    profit_ax.legend(loc="upper left", fontsize=9, title="Strategy and deals screened in")
+    drawdown_ax.legend(loc="lower right", fontsize=9, ncol=3, title="Maximum drawdown")
+    window = f"{crash_window[0]} to {crash_window[1]}"
+    subtitle = regime.replace("_", " ").title()
+    if acquisition_factor is not None:
+        subtitle = f"Acquisition at {acquisition_factor:.0%} of predicted resale value"
+    profit_ax.set_title(f"{subtitle}  |  Shaded: {window} downturn window", loc="left", fontsize=10)
+    fig.suptitle("Ames housing backtest", fontsize=15, fontweight="bold")
     return _save_or_show(fig, save_as)

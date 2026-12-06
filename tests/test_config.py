@@ -1,4 +1,4 @@
-"""Tests for config.py — pydantic configuration loaders."""
+"""Tests for config.py, pydantic configuration loaders."""
 
 from __future__ import annotations
 

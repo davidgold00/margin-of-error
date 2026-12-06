@@ -10,7 +10,7 @@ than 90%, why EconML was swapped for a hand-rolled DML implementation).
 **How to read an entry:** each ADR states the **context** (what question was
 on the table), the **decision** (what was chosen), and the **tradeoff** (what
 was given up, and how that cost is mitigated). Entries are numbered and
-appended chronologically, never rewritten — when a decision is reversed, a
+appended chronologically, never rewritten, when a decision is reversed, a
 later ADR supersedes it and the original is annotated with a pointer (see
 ADR-003 → ADR-015 for an example). That means this file doubles as an honest
 history: you can watch the project change its mind and see why.
@@ -23,7 +23,7 @@ reconstructed one.
 
 ## Phase 0 Decisions
 
-### ADR-001: Package manager — venv + pip (not uv)
+### ADR-001: Package manager | venv + pip (not uv)
 
 **Context:** The project brief prefers `uv` for speed and reproducibility.
 `uv` was not installed on the development machine at scaffold time.
@@ -39,7 +39,7 @@ available, migration is straightforward: `uv pip sync requirements-lock.txt`.
 
 ---
 
-### ADR-002: Conformal prediction — MAPIE + custom CQR implementation
+### ADR-002: Conformal prediction | MAPIE + custom CQR implementation
 
 **Context:** The brief requires Conformalized Quantile Regression (CQR), not
 naive symmetric intervals. Two options: (a) MAPIE's `MapieQuantileRegressor`,
@@ -47,7 +47,7 @@ naive symmetric intervals. Two options: (a) MAPIE's `MapieQuantileRegressor`,
 
 **Decision:** Both. MAPIE is the production path (well-tested, pip-installable,
 handles edge cases). A clean educational CQR implementation lives in
-`src/margin_of_error/models/conformal.py` alongside it — used in the notebook
+`src/margin_of_error/models/conformal.py` alongside it, used in the notebook
 to explain the mechanic and to cross-validate MAPIE's output. If results differ,
 MAPIE wins.
 
@@ -57,7 +57,7 @@ a correctness check.
 
 ---
 
-### ADR-003: Causal library — EconML (LinearDML + CausalForestDML)
+### ADR-003: Causal library | EconML (LinearDML + CausalForestDML)
 
 **Context:** The brief lists EconML and DoubleML as alternatives for the DML
 causal layer (Phase 3).
@@ -204,7 +204,7 @@ test 20% (≈292, measures coverage and width). Sizes live in `config.conformal`
 (`calibration_split`, `test_split`); the split is seeded by `global_seed`.
 
 **Tradeoff:** The CQR quantile models see fewer rows than Phase 1's 85%. That is
-the correct price for an honest, untouched test set — coverage measured on the
+the correct price for an honest, untouched test set, coverage measured on the
 training or calibration folds would be optimistic. The CQR quantile models are
 separate estimators from the Phase 1 point model; they do not need identical
 training rows, only clean splits. The feature pipeline is **refit on the CQR
@@ -248,14 +248,14 @@ model's predicted value makes every flip a guaranteed loss (Ames home values vs.
 the renovation-uplift priors), which would make the decision rule decline homes
 for the *wrong* reason (upside-down economics, not uncertainty).
 
-**Decision:** Acquire under the standard flip "70% rule" — Maximum Allowable Offer
+**Decision:** Acquire under the standard flip "70% rule", Maximum Allowable Offer
 = `acquisition_arv_factor × ARV − renovation_cost` (factor 0.70 in config). This
 targets ~30% of ARV as gross margin before costs, so a genuinely profitable
 baseline exists and the binding question becomes whether the model's *uncertainty*
 fits inside that margin.
 
 **Tradeoff / open assumption for review:** the 70% rule already embeds a margin of
-safety. Under it, the probabilistic margin/loss checks rarely bind — the verdict is
+safety. Under it, the probabilistic margin/loss checks rarely bind, the verdict is
 driven mainly by the `max_acceptable_interval_width_usd` cap. That is a defensible
 finding ("even with the industry 30% safety margin, model uncertainty alone
 disqualifies the majority of homes"), but it makes REFER rare. Alternatives
@@ -272,25 +272,25 @@ own uncertainty by a buffer." The brief specifies probability thresholds.
 P(profit > \$15K buffer) ≥ 0.65 **and** P(loss) ≤ 0.20 **and** interval width ≤ \$60K.
 REFER relaxes to ≥ 0.50 / ≤ 0.30. Otherwise DECLINE, reporting the binding reason.
 Crucially, an interval **wider than the \$60K cap is a hard DECLINE that overrides
-REFER** — a deliberate strengthening of the brief's REFER rule, because a model that
+REFER**, a deliberate strengthening of the brief's REFER rule, because a model that
 cannot value a home within \$60K should not have capital bet on it regardless of the
 point estimate. This is the explicit anti-Zillow guardrail and is what the named
 test `test_wide_interval_declines_despite_positive_point_estimate` locks in.
 
-**Why these numbers:** they are defensible starting points, not sacred — 65% is a
+**Why these numbers:** they are defensible starting points, not sacred, 65% is a
 "more likely than not, with room to spare" bar for committing months-long illiquid
 capital; 20% loss tolerance reflects that a flipper cannot survive losing on one in
 four deals. All six are config-driven and swept in Phase 5.
 
 ---
 
-### ADR-014: Profit Monte Carlo — Normal ARV, truncated-Normal hold
+### ADR-014: Profit Monte Carlo | Normal ARV, truncated-Normal hold
 
 **Context:** The CQR interval is distribution-free; the profit simulation needs a
 sampling distribution for ARV and holding period.
 
-**Decision:** Sample ARV ~ Normal(point, (U−L)/(2·1.645)) — mapping the 90% interval
-half-width to a working std — and holding period ~ truncated Normal(base=4, std=1.5,
+**Decision:** Sample ARV ~ Normal(point, (U−L)/(2·1.645)), mapping the 90% interval
+half-width to a working std, and holding period ~ truncated Normal(base=4, std=1.5,
 [1, 12]). 10,000 draws per property per tier; only summary statistics are stored
 (never the raw draws), keeping the dataset-wide pass memory-light.
 

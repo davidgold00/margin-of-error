@@ -15,7 +15,7 @@ build/
 venv/
 env/
 
-# Data — NEVER commit raw or processed data
+# Data, NEVER commit raw or processed data
 data/raw/
 data/processed/
 data/interim/

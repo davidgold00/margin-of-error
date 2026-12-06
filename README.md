@@ -1,226 +1,67 @@
 # Margin of Error
 
-> Accurate is not underwritable. A model's margin of error has to be smaller
-> than the deal's profit margin, or you're not investing — you're gambling
-> with extra steps.
+**How much should a home buyer trust a model when the potential profit is smaller than the valuation error?** Margin of Error turns a sale-price prediction into a fix-and-flip screen. The Streamlit app shows the estimated resale range, the spread of simulated profits, and the exact checks behind an **APPROVE**, **REFER**, or **DECLINE** decision.
 
-## Why I built this
+On held-out Ames, Iowa sales, the 90% valuation interval covered **264 of 292 homes (90.4%)** and was **\$64,025 wide at the median**. In a separate historical simulation, adding an uncertainty screen at thin-margin purchase prices reduced maximum drawdown from **\$129,522 to \$21,257** while reducing aggregate simulated profit from **\$12.65M to \$4.95M**.
 
-In 2021, Zillow shut down Zillow Offers, the arm of the company that used
-their pricing algorithm to buy houses directly, touch them up, and flip them.
-They lost hundreds of millions of dollars doing it. But the model wasn't that bad. 
-It was a decent price predictor.
-The mistake was treating a single predicted number as if it were a safe
-buying decision, when the honest uncertainty around that number was wider
-than the profit they were chasing. 
+## Try the underwriting app
 
-Meanwhile, every data science student on earth (me included) learns
-regression on the Ames housing dataset by chasing a lower RMSE and calling it
-a day. Those two facts together are the whole project. This project asks:
-
-**Is the model certain enough about *this* house to bet real money on it?**
-
-Answering that properly took five phases: 
-1. a solid baseline price model,
-2. a calibrated uncertainty layer wrapped around it
-3. a causal look at which renovations actually create value
-4. a walk-forward backtest through the 2007–2010 downturn
-5. an app to be able to actually use it
-
-If you want the full plain-English walkthrough — every concept explained from
-scratch, every number interpreted, refer to
-[docs/PROJECT_EXPLAINER.md](docs/PROJECT_EXPLAINER.md). It is very long, but it's
-the document I'd hand someone who wanted to really get it. 
-
-![Three strategies through the downturn](reports/figures/04b_three_strategies_pnl.png)
-
-## What I found
-
-The short version, with the numbers that matter. (Every figure here is
-written by the pipeline into a JSON "metric card" under `reports/` — nothing
-is typed in by hand, and you can check all of it.)
-
-**The baseline model is respectable and still dangerous.** LightGBM gets a
-log-RMSE of 0.135, which would make a Kaggle notebook proud. In dollars,
-though, it misses a typical Ames house by $9,413 — and one house in five by
-more than $22,193. A typical flip in this market targets maybe $10–20k of
-profit. So the model's *routine* miss can eat the entire deal. That's Phase 1,
-and it's the setup for everything else.
-
-**Forced to state honest uncertainty, the model confesses.** Phase 2 wraps
-the point model in a conformalized quantile regression interval — a 90% value
-range that's been calibrated on held-out data rather than just asserted. The
-calibration is real: the "90%" interval covered the truth 90.4% of the time
-on 292 test homes. The uncomfortable part is the width. The median honest
-range is **$64,025 wide**, in a market where the median house sells for
-$163,000. The model was never lying before; nobody had asked it to tell the
-whole truth.
-
-**The uncertainty gate refuses exactly the deals a naive model loves.** The
-underwriting rule (approve only if there's a ≥65% chance of clearing a $15k
-profit buffer, ≤20% chance of loss, and the value interval is under $60k)
-declined 164 of the 292 test homes — every single one for excess model
-uncertainty. And the 50 homes a naive point-estimate ranking rated as its
-best opportunities? Declined, 50 out of 50. The "best deals" a point model
-finds are mostly the houses it's most wrong about. That's the Zillow trap,
-quantified.
-
-**Naive renovation math can be off by an order of magnitude, in either
-direction.** Phase 3 uses double machine learning to separate "this feature
-causes value" from "nice houses have this feature." The flagship example is
-exterior quality: plain OLS says a one-step upgrade is worth $425; the causal
-estimate says $5,634. Confounding *hid* a real effect thirteen-fold. Kitchen
-quality, meanwhile, was roughly honest either way ($4,146 vs $4,450). And in
-the end, swapping causal for correlational assumptions flipped zero
-underwriting verdicts — because no renovation story survives a $64k value
-interval. The gate dominates.
-
-**The discipline pays exactly where Zillow lived.** Phase 4 replays 2006–2010
-with no time travel: train only on the past, retrain annually, buy or pass
-month by month. Ames only fell 6.1% peak-to-trough (this is Iowa, not
-Phoenix), and under the traditional fat-margin "70% rule" the gate barely
-matters — every strategy sails through with zero drawdown. But under
-thin-margin iBuyer-style pricing (buying at 85% of predicted value), the
-naive rule took a **$129,522** max drawdown with a 76.6% crash hit rate,
-while the uncertainty-aware rule took **$21,257** and 88.1%. It also made
-less total money, and I think that's the most honest number in the project:
-the gate declined marginal deals that mostly worked out *in a mild downturn*.
-It's insurance. Insurance looks like foregone profit right up until the year
-it saves the firm.
-
-## Poking at the results yourself
-
-You don't need to run anything to check my work — all outputs are committed.
-
-The **metric cards** are the source of truth. One JSON file per phase, each
-containing the headline numbers plus a snapshot of the exact config the run
-used:
+From a fresh checkout, use Python 3.12 and run the following. The saved models and feature defaults ship with the repository.
 
 ```bash
-python3 -m json.tool reports/phase2_metric_card.json
-```
-
-A few pointers on what's inside: the Phase 2 card's `calibration_curve` block
-is the honesty audit (promised vs delivered coverage at six levels), and its
-`headline` block has the verdict counts and the 50-of-50 rejection. The Phase
-4 card is the richest — `strategies.ibuyer` and `strategies.conservative_flip`
-each hold buy-all / naive / uncertainty-aware results with deals, profit,
-drawdown, and hit rates.
-
-The **figures** in `reports/figures/` are numbered by phase. The ones I'd
-look at first: `02a_confrontation.png` (point estimates meeting their honest
-intervals), `02d_calibration.png` (the coverage audit),
-`03a_confounding_gap.png` (naive vs causal renovation effects), and
-`04b_three_strategies_pnl.png` (the signature chart — three strategies racing
-through the downturn under thin margins). Its foil,
-`04c_conservative_regime_pnl.png`, shows the same race under fat margins
-where nothing draws down — the contrast is the thesis.
-
-The **per-home tables** are there too if you want to drill in:
-`phase2_test_underwriting.csv` has all 292 test homes with intervals, profit
-stats, and verdicts; `phase4_backtest_periods.csv` is the month-by-month
-backtest ledger.
-
-And if you disagree with an economic assumption — renovation costs, hold
-times, margin thresholds — every one of them lives in
-`config/economics.yaml` with a written rationale, not in code. (There's a
-test that fails if a dollar constant shows up in source.) Change the YAML,
-re-run, and the metric cards regenerate under your numbers. The full catalog
-with sensitivity flags is in [docs/assumptions.md](docs/assumptions.md), and
-the judgment calls behind the design are logged as ADRs in
-[docs/decisions.md](docs/decisions.md).
-
-Reading order for the prose, if you want it: the
-[explainer](docs/PROJECT_EXPLAINER.md) for depth, the
-[memo](reports/memo.md) for the one-page executive version, the
-[app guide](docs/APP_GUIDE.md) for driving the tool, and the
-[deck outline](reports/deck_outline.md) if you're presenting it.
-
-## The app
-
-`make app` launches the Phase 5 Streamlit tool. It loads the saved artifacts
-(Phase 1 point model, Phase 2 interval model, Phase 3 causal uplifts — no
-retraining at runtime), takes the property facts an underwriter would
-actually have on hand, and fills the rest of the Ames feature vector from
-dataset medians. Out comes the full screen: the verdict with the three
-checks that produced it (each shown with this house's numbers against its
-threshold), the calibrated 90% value range, the simulated profit
-distribution, causal renovation guidance, and every assumption behind the
-numbers in plain English. If an artifact is missing it tells you which make
-targets to run instead of stack-tracing at you.
-
-There's a full guide to the app — every input and output explained, how to
-read the charts, and a set of one-minute experiments that reproduce the
-project's findings — in [docs/APP_GUIDE.md](docs/APP_GUIDE.md).
-
-## Running it
-
-```bash
-make setup          # venv, pinned deps, pre-commit hooks
-# ...then add the two raw data files — data/README.md has copy-paste commands
-make data-check
-
-make train          # Phase 1
-make uncertainty    # Phase 2
-make causal         # Phase 3
-make backtest       # Phase 4
-make app-artifacts  # Phase 5
-
-make lint
-make test
-
+make setup
 make app
 ```
 
-`make all` does the whole non-interactive pipeline in one shot. Runs are
-seeded and dependencies pinned, so the metric cards should reproduce exactly.
+Open [the local app](http://localhost:8501). The default North Ames profile at a **\$125,000** offer passes all three checks. Raise the offer to **\$127,000** to trigger manual review, then to **\$130,000** to fail the profit check. The valuation range stays **\$38,750** wide throughout.
 
-## Layout
+| Offer on the same property | Mean simulated profit | Simulations with a loss | Decision |
+| --- | ---: | ---: | --- |
+| \$125,000 | \$19,934 | 4.84% | Approve |
+| \$127,000 | \$17,749 | 6.95% | Refer |
+| \$130,000 | \$14,470 | 11.35% | Decline |
 
-```text
-margin-of-error/
-├── config/          # model.yaml + economics.yaml — every assumption lives here
-├── data/            # raw files git-ignored; data/README.md explains how to get them
-├── docs/            # explainer, ADR log, assumptions catalog
-├── models/          # saved artifacts: Phase 1 LightGBM, Phase 2 CQR, Phase 5 defaults
-├── notebooks/       # the narrative; real logic is imported from src/
-├── reports/         # metric cards, CSVs, figures, memo, deck outline
-├── src/margin_of_error/
-│   ├── app/         # Streamlit tool + artifact loaders
-│   ├── backtest/    # walk-forward stress test
-│   ├── causal/      # cross-fitted DML
-│   ├── economics/   # profit Monte Carlo + verdict rule
-│   ├── models/      # baseline + CQR
-│   └── viz/         # the charts
-└── tests/
+See the [app guide](docs/APP_GUIDE.md) for the full inputs, the profit thresholds, and an example where the width check declines a scenario even though both profit checks pass.
+
+## What the evaluation showed
+
+| Phase | Method and evidence | Result |
+| --- | --- | --- |
+| 1. Price prediction | LightGBM on log sale prices, evaluated with repeated five-fold cross-validation and translated back to dollars with a retransformation correction. | Median absolute out-of-fold error of **\$9,413**. The 80th percentile was **\$22,193**. [Metric card](reports/phase1_metric_card.json) |
+| 2. Valuation uncertainty | Conformalized quantile regression. Fit quantile models on 949 sales, calibrate on 219, and evaluate the base intervals on 292 disjoint sales. | **90.4%** coverage at a **90%** target. The width cap triggered all **164** declines in the modeled deal screen. [Calibration and verdicts](reports/phase2_metric_card.json) |
+| 3. Renovation lift | Five-fold double machine learning with LightGBM nuisance models, controlling for measured property characteristics. | Exterior quality was estimated at **\$5,634 per grade** (95% CI **\$2,063 to \$9,204**) versus **\$425** in the comparison regression. Changing uplift assumptions changed **0 of 10** representative verdicts. [Treatment estimates](reports/phase3_causal_effects.csv) |
+| 4. Historical stress test | Expanding-window models refit annually on prior years. Compare three acquisition rules over 43 months from 2007 to 2010. | At offers set to **85%** of predicted resale value, the uncertainty screen reduced peak-to-trough drawdown by **84%** versus the point-estimate rule, while screening in fewer deals. [Backtest metrics](reports/phase4_metric_card.json) |
+| 5. Interactive underwriting | Saved point and interval models, configured renovation lift, and seeded profit simulation exposed through three decision checks. | A change in offer price can move the same property from approve to refer to decline. [Worked examples](docs/APP_GUIDE.md#worked-examples) |
+
+The Phase 2 coverage test holds out the interval model's test rows. The accompanying deal screen combines those intervals with Phase 1 point estimates from a model refit on the full labeled data. Its verdict counts describe that screen. Phase 4 independently evaluates both models out of time.
+
+### What lower drawdown cost
+
+![Ames thin-margin backtest. The top panel shows cumulative simulated profit for all three rules. The bottom panel shows drawdown from each strategy's prior peak.](reports/figures/04b_three_strategies_pnl.png)
+
+| Policy at 85% of predicted resale | Deals screened in | Total simulated P&L | Max monthly drawdown | Profitable in downturn |
+| --- | ---: | ---: | ---: | ---: |
+| Buy all | 2,305 | \$31.46M | \$0 | 79.1% |
+| Point-estimate profit ≥ \$15,000 | 597 | \$12.65M | \$129,522 | 76.6% |
+| Range width ≤ \$60,000 and simulated loss share ≤ 20% | 418 | \$4.95M | \$21,257 | 88.1% |
+
+The point rule’s \$129,522 drawdown occurred in February 2007, before the defined 2008 to 2010 downturn. Within that window, its maximum drawdown was \$43,581 versus \$21,257 for the uncertainty screen. The screen increased the share of profitable downturn deals by **11.5 percentage points** and gave up **\$7.70M** in aggregate simulated profit across all evaluation months. Buy-all had the highest aggregate profit and no drawdown in its monthly cumulative series. The replay assumes every selected offer is accepted, uses recorded sale prices as resale proxies, excludes renovation, and applies no capital or capacity limit. Ames median sale prices fell **6.1%** from peak to trough. At 70% acquisition pricing, all three rules had zero monthly drawdown. [Monthly ledger](reports/phase4_backtest_periods.csv) · [70% pricing chart](reports/figures/04c_conservative_regime_pnl.png)
+
+## How the app makes a decision
+
+1. **Estimate value.** LightGBM provides a point estimate. Two quantile models and a conformal correction provide a base sale-price interval. Unentered property fields use saved Ames medians and modes.
+2. **Model the flip.** Apply the chosen tier's renovation uplift to the point and interval. The default uplift sums selected observational renovation estimates. Draw resale values from a Normal distribution centered at the adjusted point estimate, with standard deviation based on the range width. Draw holding times separately and subtract purchase, renovation, transaction, and carrying costs.
+3. **Apply the decision rule.** Approval requires a range no wider than \$60,000, at least 65% of simulated profits above \$15,000, and at most 20% of simulated outcomes at a loss. Referral keeps the same width cap and relaxes the two profit thresholds to 50% and 30%, respectively. Other scenarios are declined.
+
+The observed coverage applies to base sale-price intervals across held-out Ames homes. The renovation adjustment, distribution shape, and cost inputs determine the simulated profit shares. The data contain no observed flip outcomes for validating those shares. See the [methodology explainer](docs/PROJECT_EXPLAINER.md) and [economic assumptions](docs/assumptions.md).
+
+## Reproduce the analysis
+
+Phases 1 to 3 use the 1,460 labeled competition sales. Phase 4 uses the full 2,930-sale De Cock dataset, ordered by sale date. Phase 5 uses the saved Phase 1 and 2 models and recorded renovation assumptions. Get both raw inputs using the [data instructions](data/README.md), then run:
+
+```bash
+make setup
+make all
 ```
 
-One engineering rule I held myself to throughout: each phase loads the
-previous phase's saved artifact rather than quietly retraining, so Phase 2
-genuinely analyzes the same model Phase 1 built. It sounds small; it's the
-difference between a pipeline and a pile of notebooks.
-
-## Data
-
-Phases 1–3 use the Kaggle Ames competition training split (1,460 sales,
-median price $163,000). That split is random, which is fine for
-cross-sectional questions and exactly wrong for temporal ones — so Phase 4
-switches to the full De Cock dataset (2,930 sales, 2006–2010, sorted by sale
-date) for the backtest. Raw data isn't committed;
-[data/README.md](data/README.md) has download commands for both.
-
-## What this isn't
-
-A live investment product. Ames is one small Midwestern market and its
-"crash" was a 6.1% drift. The backtest buys at synthetic prices (a factor
-times predicted value) because the dataset records sales, not real
-buy-renovate-resell projects — it stress-tests the underwriting *rule*, not a
-literal P&L. The causal layer is observational, so unmeasured things like
-owner wealth and contractor quality can still bias it. Renovation costs are
-documented national averages, not Iowa contractor bids.
-
-I've tried to say all of that plainly wherever it comes up, because the
-conclusion doesn't actually depend on any single number being right. It's a
-governance rule: **when the model's uncertainty is wider than the deal's
-margin, don't buy.** That rule gets more valuable, not less, as the market,
-the model, and the assumptions get shakier.
+The pipeline writes the fitted models, [metric cards and row-level outputs](reports/), and [figures](reports/figures/). Adjust the deal assumptions in [economics.yaml](config/economics.yaml) and the model settings in [model.yaml](config/model.yaml). The [decision log](docs/decisions.md) records the design choices.

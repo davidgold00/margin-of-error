@@ -60,7 +60,7 @@ class QuantileLightGBM(BaseEstimator, RegressorMixin):
 
     Mirrors the Phase 1 ``EarlyStoppingLightGBMRegressor`` but optimizes the
     pinball (quantile) loss at a fixed quantile level. The early-stopping split
-    is carved from the training fold only — it never sees calibration or test data.
+    is carved from the training fold only, it never sees calibration or test data.
     """
 
     def __init__(
@@ -248,7 +248,7 @@ def compute_conformal_quantile(scores: np.ndarray, alpha: float) -> float:
         k = ceil((1 - alpha) * (n + 1)).
     If k > n (calibration set too small for the requested level), there is no
     finite correction that guarantees coverage, so Q̂ = +inf (interval = the
-    whole real line). Q̂ may be negative — that correctly *shrinks* a quantile
+    whole real line). Q̂ may be negative, that correctly *shrinks* a quantile
     interval that already over-covers.
 
     Args:

@@ -1,11 +1,11 @@
-"""Data validation entrypoint — `make data-check` runs this module.
+"""Data validation entrypoint, `make data-check` runs this module.
 
 Checks that all expected data files exist and, if found, validates them against
 the pandera schemas and runs the data dictionary parser.
 
 Exit codes:
-    0 — all data that exists passed validation (missing files are a warning, not failure)
-    1 — one or more existing files failed validation
+    0 · all data that exists passed validation (missing files are a warning, not failure)
+    1 · one or more existing files failed validation
 
 Design: this module is intentionally standalone. It loads configs and data
 directly so it can give clear, human-readable errors without depending on any
@@ -21,7 +21,7 @@ from typing import Any
 
 logging.basicConfig(
     level=logging.WARNING,
-    format="%(levelname)s — %(message)s",
+    format="%(levelname)s, %(message)s",
 )
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ def _validate_dataframe(df: Any, schema: Any, label: str) -> bool:
 def _check_data_dictionary(description_path: Path) -> bool:
     """Parse the data description file and report summary."""
     if not description_path.exists():
-        _warn("data_description.txt: not found — skipping dictionary parse")
+        _warn("data_description.txt: not found, skipping dictionary parse")
         return True  # not a hard failure
 
     try:
@@ -85,7 +85,7 @@ def _check_data_dictionary(description_path: Path) -> bool:
             _ok(line.strip())
         return True
     except Exception as exc:
-        _fail(f"data_description.txt: parse failed — {exc}")
+        _fail(f"data_description.txt: parse failed, {exc}")
         return False
 
 
@@ -95,7 +95,7 @@ def _check_config_files() -> bool:
     for config_path in ["config/economics.yaml", "config/model.yaml"]:
         p = Path(config_path)
         if not p.exists():
-            _fail(f"{config_path}: MISSING — run from repo root")
+            _fail(f"{config_path}: MISSING, run from repo root")
             all_ok = False
             continue
         try:
@@ -107,14 +107,14 @@ def _check_config_files() -> bool:
                 load_model_config(p)
             _ok(f"{config_path}: loaded and validated")
         except Exception as exc:
-            _fail(f"{config_path}: load failed — {exc}")
+            _fail(f"{config_path}: load failed, {exc}")
             all_ok = False
     return all_ok
 
 
 def main() -> None:
     """Run all data validation checks. Exit 0 on success, 1 on failure."""
-    print("\nMargin of Error — Data Validation Check")
+    print("\nMargin of Error, Data Validation Check")
     print("=" * 60)
 
     any_failure = False
@@ -169,7 +169,7 @@ def main() -> None:
                     validate_kaggle_train(df_train)
                     _ok("Kaggle train: pandera schema passed")
                 except Exception as exc:
-                    _fail(f"Kaggle train: pandera FAILED — {str(exc)[:200]}")
+                    _fail(f"Kaggle train: pandera FAILED, {str(exc)[:200]}")
                     any_failure = True
 
             if kaggle_test_exists:
@@ -179,7 +179,7 @@ def main() -> None:
                     validate_kaggle_test(df_test)
                     _ok("Kaggle test: pandera schema passed")
                 except Exception as exc:
-                    _fail(f"Kaggle test: pandera FAILED — {str(exc)[:200]}")
+                    _fail(f"Kaggle test: pandera FAILED, {str(exc)[:200]}")
                     any_failure = True
 
             if ames_full_exists:
@@ -189,14 +189,14 @@ def main() -> None:
                     validate_ames_full(df_ames)
                     _ok("Full Ames: pandera schema passed")
                 except Exception as exc:
-                    _fail(f"Full Ames: pandera FAILED — {str(exc)[:200]}")
+                    _fail(f"Full Ames: pandera FAILED, {str(exc)[:200]}")
                     any_failure = True
 
         except ImportError as exc:
-            _fail(f"Import error — is the package installed? (`make setup`) — {exc}")
+            _fail(f"Import error, is the package installed? (`make setup`), {exc}")
             any_failure = True
     else:
-        _warn("No data files to validate — skipping schema checks")
+        _warn("No data files to validate, skipping schema checks")
 
     # ── 4. Data dictionary ────────────────────────────────────────────────────
     _banner("4 / 4  Data dictionary")
@@ -206,12 +206,12 @@ def main() -> None:
     # ── Summary ───────────────────────────────────────────────────────────────
     print(f"\n{'=' * 60}")
     if any_failure:
-        _fail("Data check FAILED — see errors above")
+        _fail("Data check FAILED, see errors above")
         print()
         sys.exit(1)
     else:
         if found_count == 0:
-            _warn("Data check passed (no data files present — add data to proceed)")
+            _warn("Data check passed (no data files present, add data to proceed)")
         else:
             _ok("Data check PASSED")
         print()

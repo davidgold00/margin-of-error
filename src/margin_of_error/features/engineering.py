@@ -79,7 +79,7 @@ def encode_ordinals(df: pd.DataFrame) -> pd.DataFrame:
 def add_derived_features(df: pd.DataFrame) -> pd.DataFrame:
     """Create derived features with clear economic interpretations.
 
-    All derived features are transformations of existing columns — no
+    All derived features are transformations of existing columns, no
     information leakage from the target.
 
     Phase 1 features:

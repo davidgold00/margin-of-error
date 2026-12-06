@@ -3,7 +3,7 @@
 The core deliverable of Phase 2: turn a calibrated ARV interval and the flip
 economics into an APPROVE / REFER / DECLINE verdict for a single property.
 
-The guiding principle — the anti-Zillow guardrail — is that a flip is only
+The guiding principle, the anti-Zillow guardrail, is that a flip is only
 underwritable when the expected margin clears the model's own uncertainty by a
 meaningful buffer. Concretely:
 
@@ -83,10 +83,9 @@ def classify_verdict(
 ) -> tuple[Verdict, DeclineReason | None]:
     """Apply the APPROVE/REFER/DECLINE verdict logic to pre-computed statistics.
 
-    Public so the Phase 4 backtest can reuse the *exact* Phase 2 rule (interval-
-    width cap + probabilistic margin/loss checks) without duplicating thresholds
-    or re-deriving the economics. Excessive width is a hard DECLINE override.
-    See docs/decisions.md § ADR-013.
+    Phase 2 and the app use all three checks. The Phase 4 replay uses its
+    own width-and-loss policy (ADR-026). Excessive width overrides the other
+    two checks. See docs/decisions.md § ADR-013.
     """
     uw = economics.flip.underwriting
 
@@ -138,14 +137,14 @@ def _decision_note(
         )
     if verdict == "REFER":
         return (
-            f"REFER ({tier} reno): borderline — {margin_pct} chance of clearing the buffer "
+            f"REFER ({tier} reno): {margin_pct} chance of clearing the buffer "
             f"and {loss_pct} loss probability. Interval {width_str}. A human should review "
             f"before committing capital. Expected profit {profit_str}."
         )
     assert reason is not None
     if reason is DeclineReason.EXCESSIVE_UNCERTAINTY:
         return (
-            f"DECLINE ({tier} reno): the model's 90% value interval is {width_str} — wider "
+            f"DECLINE ({tier} reno): the {width_str} value interval is wider "
             f"than the acceptable band. The point estimate may look fine, but the model does "
             f"not know this home's value precisely enough to underwrite it. {reason.value}."
         )

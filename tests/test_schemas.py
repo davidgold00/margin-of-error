@@ -1,4 +1,4 @@
-"""Tests for data/schemas.py — pandera validation schemas."""
+"""Tests for data/schemas.py, pandera validation schemas."""
 
 from __future__ import annotations
 

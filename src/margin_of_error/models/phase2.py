@@ -1,13 +1,13 @@
 """Phase 2 orchestrator: CQR intervals → flip economics → underwriting verdicts.
 
 Runs the full Phase 2 pipeline end-to-end and persists:
-    reports/phase2_metric_card.json       — coverage, widths, headline findings
-    reports/phase2_test_underwriting.csv  — per-test-home verdict + economics
-    reports/phase2_calibration.csv        — empirical vs. nominal coverage curve
+    reports/phase2_metric_card.json      , coverage, widths, headline findings
+    reports/phase2_test_underwriting.csv , per-test-home verdict + economics
+    reports/phase2_calibration.csv       , empirical vs. nominal coverage curve
 
 Data discipline (see docs/decisions.md § ADR-010):
-    The 1,460 labeled Kaggle rows are split THREE ways — train / calibration /
-    test — with no overlap. The CQR quantile models are fit only on the train
+    The 1,460 labeled Kaggle rows are split THREE ways, train / calibration /
+    test · with no overlap. The CQR quantile models are fit only on the train
     fold; Q̂ is calibrated only on the calibration fold; coverage and width are
     measured only on the test fold.
 
@@ -35,7 +35,7 @@ from margin_of_error.data.loaders import load_kaggle_train
 from margin_of_error.data.schemas import validate_kaggle_train
 from margin_of_error.economics.underwriter import underwrite_best_tier
 from margin_of_error.models.baseline import (
-    EarlyStoppingLightGBMRegressor,  # noqa: F401 — needed to unpickle the artifact
+    EarlyStoppingLightGBMRegressor,  # noqa: F401, needed to unpickle the artifact
     log_predictions_to_dollars,
     make_target,
     resolve_repo_path,
@@ -65,7 +65,7 @@ def load_phase1_artifact(path: Path | str) -> tuple[Any, float, dict[str, Any]]:
     """Load and validate the Phase 1 model artifact.
 
     Returns (fitted_point_model, smearing_factor, metric_card). Raises a clear
-    error if the artifact is missing or missing required keys — we never silently
+    error if the artifact is missing or missing required keys, we never silently
     retrain a substitute (the Phase 1 → Phase 2 chain must stay honest).
     """
     artifact_path = resolve_repo_path(path)
@@ -124,7 +124,7 @@ def _deterministic_point_profit(
 ) -> float:
     """Profit at the point estimate with the expected hold (no uncertainty).
 
-    This is what a 'naive' point model would report — used only to rank the
+    This is what a 'naive' point model would report, used only to rank the
     top-N opportunities and contrast them with the uncertainty-aware verdict.
     """
     flip = economics.flip
@@ -303,7 +303,7 @@ def run_phase2(config_path: Path | str = "config/model.yaml") -> Phase2RunResult
     if primary_coverage < PRIMARY_LEVEL:
         raise RuntimeError(
             f"CQR calibration FAILED: empirical coverage {primary_coverage:.3f} < "
-            f"{PRIMARY_LEVEL:.2f} on the test set. Stopping before economics — debug first."
+            f"{PRIMARY_LEVEL:.2f} on the test set. Stopping before economics, debug first."
         )
     logger.info("Calibration gate PASSED: empirical coverage %.3f >= 0.90", primary_coverage)
 

@@ -86,7 +86,7 @@
     "renovation_tiers": {
       "minimal": {
         "cost_usd": 8000.0,
-        "scope": "Cosmetic \u2014 paint, fixtures, landscaping, minor repairs",
+        "scope": "Cosmetic: paint, fixtures, landscaping, minor repairs",
         "value_uplift_pct": 0.04
       },
       "moderate": {

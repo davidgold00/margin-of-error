@@ -1,22 +1,4 @@
-"""Phase 5 Streamlit underwriting tool and pure underwriting functions.
-
-The module has two halves:
-
-1. Pure functions (no Streamlit): ``build_property_frame``, ``underwrite_property``,
-   ``renovation_guidance``, ``gate_checks``. These are imported by tests and
-   contain all decision logic. Every economic threshold comes from
-   ``config/economics.yaml`` via the loaded ``EconomicsConfig`` — never from
-   constants in this file.
-2. The Streamlit presentation layer (``main`` and ``_render_*`` helpers). It is
-   written for a reader who has never seen the project: the verdict is
-   explained in plain English, the three checks behind it are shown with their
-   actual numbers against their configured thresholds, and every chart carries
-   a caption saying how to read it.
-
-Chart colors follow the project's validated palette (blue #2a78d6 for value,
-red #e34948 for loss; status green/amber/red for verdicts) — see
-docs/APP_GUIDE.md for the design notes.
-"""
+"""Interactive Ames underwriting and Streamlit presentation."""
 
 from __future__ import annotations
 
@@ -30,6 +12,7 @@ from margin_of_error.app.artifacts import AppArtifacts, ArtifactLoadError, load_
 from margin_of_error.config import EconomicsConfig
 from margin_of_error.economics.simulation import maximum_allowable_offer, sample_flip_profit
 from margin_of_error.economics.underwriter import underwrite
+from margin_of_error.features.engineering import ORDINAL_COLS
 from margin_of_error.models.baseline import log_predictions_to_dollars
 
 
@@ -62,6 +45,9 @@ class UnderwritingVerdict:
     """Complete app-level verdict object used by tests and Streamlit."""
 
     valuation: ValuationResult
+    base_valuation: ValuationResult
+    uplift_mode: str
+    uplift_amount: float
     verdict: str
     reason: str
     renovation_tier: str
@@ -87,25 +73,15 @@ class GateCheck:
 
     ``status`` is ``"pass"`` (meets the approve threshold), ``"borderline"``
     (meets only the refer threshold), or ``"fail"``. The statuses mirror
-    ``margin_of_error.economics.underwriter.classify_verdict`` exactly — they
+    ``margin_of_error.economics.underwriter.classify_verdict`` exactly, they
     are computed from the same config thresholds, so the panel the app renders
     can never disagree with the verdict the engine issued.
     """
 
     name: str
-    question: str
     status: str
     detail: str
 
-
-ORDINAL_MAX: dict[str, int] = {
-    "KitchenQual": 5,
-    "BsmtFinType1": 6,
-    "HeatingQC": 5,
-    "FireplaceQu": 5,
-    "GarageFinish": 3,
-    "ExterQual": 5,
-}
 
 TREATMENT_LABELS: dict[str, tuple[str, str]] = {
     "KitchenQual_per_step": ("Kitchen quality", "KitchenQual"),
@@ -133,6 +109,17 @@ def build_property_frame(
         row["YearRemodAdd"] = max(int(row["YearBuilt"]), int(row["YearRemodAdd"]))
     if "GarageCars" in overrides and "GarageArea" in row:
         row["GarageArea"] = max(float(row.get("GarageCars") or 0.0) * 240.0, 0.0)
+    if row.get("GarageCars") == 0:
+        for column in ("GarageType", "GarageFinish", "GarageQual", "GarageCond", "GarageYrBlt"):
+            if column in row:
+                row[column] = np.nan
+    if row.get("TotalBsmtSF") == 0:
+        for column in ("BsmtQual", "BsmtCond", "BsmtExposure", "BsmtFinType1", "BsmtFinType2"):
+            if column in row:
+                row[column] = np.nan
+        for column in ("BsmtFinSF1", "BsmtFinSF2", "BsmtUnfSF", "BsmtFullBath", "BsmtHalfBath"):
+            if column in row:
+                row[column] = 0
     return pd.DataFrame([{column: row.get(column) for column in artifacts.feature_columns}])
 
 
@@ -167,7 +154,7 @@ def renovation_guidance(
     artifacts: AppArtifacts,
     property_frame: pd.DataFrame,
 ) -> list[GuidanceRow]:
-    """Per-property causal renovation guidance from Phase 3 DML estimates."""
+    """Compare Phase 3 average treatment estimates against configured costs."""
     economics = artifacts.economics
     effects = economics.flip.causal_renovation_uplifts
     costs = economics.renovation.treatment_costs_usd
@@ -181,25 +168,15 @@ def renovation_guidance(
         lift = float(effect)
         net = lift - cost
         payback = lift / cost if cost > 0 else float("nan")
-        if source_column in ORDINAL_MAX:
-            numeric_current = property_frame.iloc[0].get(source_column)
-            if isinstance(numeric_current, str):
-                headroom_note = "review"
-            elif (
-                isinstance(numeric_current, (int, float, np.integer, np.floating))
-                and float(numeric_current) >= ORDINAL_MAX[source_column]
-            ):
-                headroom_note = "already high"
-            else:
-                headroom_note = "review"
+        order = ORDINAL_COLS.get(source_column)
+        if order and current in {"none", "None"}:
+            verdict = "Feature absent"
+        elif order and current == order[-1]:
+            verdict = "At highest grade"
+        elif net > 0:
+            verdict = "Lift exceeds cost"
         else:
-            headroom_note = "review"
-        if net > 0 and headroom_note != "already high":
-            verdict = "Pays on estimate"
-        elif headroom_note == "already high":
-            verdict = "Already high"
-        else:
-            verdict = "Cost exceeds lift"
+            verdict = "Cost meets or exceeds lift"
         rows.append(
             GuidanceRow(
                 feature=label,
@@ -244,36 +221,29 @@ def gate_checks(verdict: UnderwritingVerdict, economics: EconomicsConfig) -> lis
     return [
         GateCheck(
             name="Uncertainty check",
-            question="Is the model sure enough about what this house is worth?",
             status=width_status,
             detail=(
-                f"The model's 90% value range for this house is {_money(width)} wide; "
-                f"the cap is {_money(uw.max_acceptable_interval_width_usd)}. "
-                "If the range is wider than the cap the deal is declined automatically — "
-                "a model that cannot pin down the value should not be trusted with capital, "
-                "no matter how good the profit looks."
+                f"Scenario range width {_money(width)}. "
+                f"Maximum {_money(uw.max_acceptable_interval_width_usd)} for approval or referral."
             ),
         ),
         GateCheck(
             name="Profit check",
-            question="Is a genuinely good outcome likely enough?",
             status=profit_status,
             detail=(
-                f"{_percent(prob_above)} of the simulated outcomes clear the "
-                f"{_money(uw.minimum_underwrite_margin_buffer_usd)} profit floor. "
-                f"Approval needs at least {_percent(uw.approve_prob_above_min_margin)}; "
-                f"{_percent(uw.refer_prob_above_min_margin)} or better is borderline "
-                "(sent to a human)."
+                f"{_percent(prob_above)} of draws exceed "
+                f"{_money(uw.minimum_underwrite_margin_buffer_usd)} in profit. "
+                f"Approval requires ≥{_percent(uw.approve_prob_above_min_margin)}. "
+                f"Referral requires ≥{_percent(uw.refer_prob_above_min_margin)}."
             ),
         ),
         GateCheck(
             name="Loss check",
-            question="Is losing money unlikely enough?",
             status=loss_status,
             detail=(
-                f"{_percent(prob_loss)} of the simulated outcomes lose money. "
-                f"Approval allows at most {_percent(uw.approve_prob_loss_max)}; "
-                f"up to {_percent(uw.refer_prob_loss_max)} is borderline."
+                f"{_percent(prob_loss)} of draws lose money. "
+                f"Approval allows ≤{_percent(uw.approve_prob_loss_max)}. "
+                f"Referral allows ≤{_percent(uw.refer_prob_loss_max)}."
             ),
         ),
     ]
@@ -322,6 +292,9 @@ def underwrite_property(
             interval_width=result.interval_width_dollars,
             nominal_coverage=valuation.nominal_coverage,
         ),
+        base_valuation=valuation,
+        uplift_mode=result.uplift_mode,
+        uplift_amount=result.uplift_amount,
         verdict=result.verdict,
         reason=result.decision_note,
         renovation_tier=renovation_tier,
@@ -349,9 +322,9 @@ _TOKENS: dict[str, str] = {
     "surface": "#fcfcfb",
     "value_blue": "#2a78d6",
     "loss_red": "#e34948",
-    "status_good": "#0ca30c",
-    "status_warn": "#b97900",
-    "status_bad": "#d03b3b",
+    "status_good": "#176a3b",
+    "status_warn": "#805400",
+    "status_bad": "#a92d32",
 }
 
 _FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif'
@@ -361,31 +334,22 @@ _VERDICT_STYLE: dict[str, dict[str, str]] = {
         "icon": "✓",
         "color": _TOKENS["status_good"],
         "tint": "rgba(12, 163, 12, 0.08)",
-        "headline": "Worth a serious look",
-        "plain": (
-            "This deal clears all three checks: the model is confident enough about the "
-            "value, a good profit is likely, and a loss is unlikely — on these assumptions."
-        ),
+        "headline": "Passes the screening criteria",
+        "plain": "All three checks meet the approval thresholds for this scenario.",
     },
     "REFER": {
         "icon": "⚠",
         "color": _TOKENS["status_warn"],
         "tint": "rgba(250, 178, 25, 0.12)",
-        "headline": "Borderline — needs a human",
-        "plain": (
-            "The numbers don't clearly fail, but they aren't strong enough to approve "
-            "automatically. A person should weigh in before any money moves."
-        ),
+        "headline": "Send for manual review",
+        "plain": "All referral thresholds are met. At least one approval threshold was missed.",
     },
     "DECLINE": {
         "icon": "✕",
         "color": _TOKENS["status_bad"],
         "tint": "rgba(208, 59, 59, 0.08)",
-        "headline": "Walk away",
-        "plain": (
-            "At least one check fails. The discipline of this tool is that no point "
-            "estimate, however attractive, overrides a failed check."
-        ),
+        "headline": "Fails the screening criteria",
+        "plain": "At least one check is outside the allowed range for this scenario.",
     },
 }
 
@@ -403,13 +367,14 @@ def _money(value: float) -> str:
     return f"${value:,.0f}"
 
 
+def _markdown_money(value: float) -> str:
+    """Escape the currency symbol in Streamlit Markdown."""
+    return _money(value).replace("$", r"\$")
+
+
 def _percent(value: float) -> str:
-    """Format a probability for display; extremes read as bounds, not 0/100%."""
-    if 0.0 < value < 0.01:
-        return "<1%"
-    if 0.99 < value < 1.0:
-        return ">99%"
-    return f"{value:.0%}"
+    """Display simulated shares at the resolution of the default 10,000 draws."""
+    return f"{value * 100:.2f}".removesuffix(".00") + "%"
 
 
 def _load_for_streamlit() -> AppArtifacts:
@@ -448,8 +413,8 @@ def _interval_chart(verdict: UnderwritingVerdict) -> Any:
 
     v = verdict.valuation
     lo, hi, point, price = v.interval_low, v.interval_high, v.point_value, verdict.purchase_price
-    span_lo = min(lo, price)
-    span_hi = max(hi, price)
+    span_lo = min(lo, price, point)
+    span_hi = max(hi, price, point)
     pad = (span_hi - span_lo) * 0.10 or 1.0
 
     fig = go.Figure()
@@ -461,7 +426,7 @@ def _interval_chart(verdict: UnderwritingVerdict) -> Any:
             orientation="h",
             width=0.28,
             marker={"color": _TOKENS["value_blue"], "cornerradius": 4},
-            hovertemplate=(f"90% value range<br>{_money(lo)} to {_money(hi)}<extra></extra>"),
+            hovertemplate=(f"Scenario resale range<br>{_money(lo)} to {_money(hi)}<extra></extra>"),
             showlegend=False,
         )
     )
@@ -492,7 +457,7 @@ def _interval_chart(verdict: UnderwritingVerdict) -> Any:
         x=lo,
         y=-0.36,
         yref="y",
-        text=f"Could be as low as {_money(lo)}",
+        text=_money(lo),
         showarrow=False,
         font={"color": _TOKENS["ink_secondary"], "size": 12},
         xanchor="left",
@@ -502,7 +467,7 @@ def _interval_chart(verdict: UnderwritingVerdict) -> Any:
         x=hi,
         y=-0.36,
         yref="y",
-        text=f"or as high as {_money(hi)}",
+        text=_money(hi),
         showarrow=False,
         font={"color": _TOKENS["ink_secondary"], "size": 12},
         xanchor="right",
@@ -513,7 +478,7 @@ def _interval_chart(verdict: UnderwritingVerdict) -> Any:
         line_color=_TOKENS["ink_secondary"],
         line_dash="dash",
         line_width=1.5,
-        annotation_text=f"You pay {_money(price)}",
+        annotation_text=f"Offer {_money(price)}",
         annotation_position="top",
         annotation_font={"color": _TOKENS["ink"], "size": 13},
     )
@@ -546,7 +511,7 @@ def _profit_chart(verdict: UnderwritingVerdict) -> Any:
     magnitude = 10 ** np.floor(np.log10(raw_step))
     step = float(np.ceil(raw_step / magnitude) * magnitude)
     start = float(np.floor(lo / step) * step)
-    stop = float(np.ceil(hi / step) * step)
+    stop = max(float(np.ceil(hi / step) * step), start + step)
     edges = np.arange(start, stop + step / 2, step)
     counts, edges = np.histogram(draws, bins=edges)
     centers = (edges[:-1] + edges[1:]) / 2
@@ -635,21 +600,15 @@ def _guidance_frame(verdict: UnderwritingVerdict) -> pd.DataFrame:
     frame = pd.DataFrame([asdict(row) for row in verdict.causal_guidance])
     if frame.empty:
         return frame
-    chip = {
-        "Pays on estimate": "✓ Pays for itself",
-        "Already high": "— Already top quality",
-        "Cost exceeds lift": "✕ Costs more than it adds",
-    }
-    frame["verdict"] = frame["verdict"].map(lambda v: chip.get(str(v), str(v)))
     return frame.rename(
         columns={
             "feature": "Upgrade",
-            "current_value": "This house now",
-            "estimated_lift": "Value added",
-            "estimated_cost": "Typical cost",
-            "net_value": "Net gain",
-            "payback_ratio": "Added per $1 spent",
-            "verdict": "Bottom line",
+            "current_value": "Input grade or count",
+            "estimated_lift": "Estimated lift",
+            "estimated_cost": "Cost assumption",
+            "net_value": "Lift less cost",
+            "payback_ratio": "Lift per $1",
+            "verdict": "Screening note",
         }
     )
 
@@ -715,7 +674,6 @@ def _render_verdict_banner(verdict: UnderwritingVerdict) -> None:
         """,
         unsafe_allow_html=True,
     )
-    st.caption(f"Engine note: {verdict.reason}")
 
 
 def _render_gate_checks(verdict: UnderwritingVerdict, economics: EconomicsConfig) -> None:
@@ -723,11 +681,7 @@ def _render_gate_checks(verdict: UnderwritingVerdict, economics: EconomicsConfig
     import streamlit as st
 
     checks = gate_checks(verdict, economics)
-    st.subheader("Why? The three checks")
-    st.caption(
-        "Every verdict comes from these three checks — nothing else. "
-        "All thresholds live in `config/economics.yaml`, not in code."
-    )
+    st.subheader("Decision checks")
     for check in checks:
         label, color, tint = _GATE_CHIP[check.status]
         st.markdown(
@@ -735,7 +689,7 @@ def _render_gate_checks(verdict: UnderwritingVerdict, economics: EconomicsConfig
             <div class="moe-check">
               <span class="moe-chip" style="color:{color}; background:{tint};">{label}</span>
               <div>
-                <p class="moe-q">{check.name} — {check.question}</p>
+                <p class="moe-q">{check.name}</p>
                 <p class="moe-d">{check.detail}</p>
               </div>
             </div>
@@ -744,101 +698,56 @@ def _render_gate_checks(verdict: UnderwritingVerdict, economics: EconomicsConfig
         )
     if checks[0].status == "fail":
         st.caption(
-            "The uncertainty check is a hard override: when it fails, the deal is "
-            "declined even if the other two checks look fine. That refusal to buy "
-            "what the model cannot price is the entire point of this project."
+            "The offer price changes the profit and loss checks. "
+            "The valuation range width stays the same for this property and renovation plan."
         )
 
 
-def _render_assumptions(economics: EconomicsConfig) -> None:
-    """Human-readable economics, with the raw config one tab away."""
+def _render_methods(verdict: UnderwritingVerdict, economics: EconomicsConfig) -> None:
+    """Show the valuation-to-decision calculation and loaded assumptions."""
     import streamlit as st
 
     flip = economics.flip
-    uw = flip.underwriting
-    with st.expander("Every assumption behind these numbers"):
-        plain, raw = st.tabs(["Plain English", "Raw config"])
-        with plain:
-            st.markdown(
-                f"""
-**Deal costs** — selling costs of {flip.transaction_cost_pct:.0%} of the purchase
-price, carrying costs of {flip.holding_cost_monthly_pct:.1%} per month
-(taxes, insurance, utilities, upkeep), and an all-cash purchase (no loan
-interest). The holding period is random in each simulation: about
-{flip.holding_period_months_base:.0f} months on average, give or take
-{flip.holding_period_months_std:.1f}, never less than
-{flip.holding_period_months_min:.0f} or more than
-{flip.holding_period_months_max:.0f} — because flips rarely close on schedule.
-
-**Renovation plans** — each tier has a budget and a scope:
-"""
-            )
-            tier_rows = [
-                {
-                    "Tier": name,
-                    "Budget": _money(tier.cost_usd),
-                    "Scope": tier.scope,
-                }
-                for name, tier in flip.renovation_tiers.items()
-            ]
-            st.dataframe(pd.DataFrame(tier_rows), hide_index=True, width="stretch")
-            st.markdown(
-                f"""
-The value a renovation adds comes from the project's Phase 3 **causal**
-estimates (double machine learning on Ames sales), not from simple
-correlations — see the renovation table above.
-
-**Verdict thresholds** — approve needs a ≥{_percent(uw.approve_prob_above_min_margin)}
-chance of clearing a {_money(uw.minimum_underwrite_margin_buffer_usd)} profit floor
-and a ≤{_percent(uw.approve_prob_loss_max)} chance of loss; borderline (refer) is
-≥{_percent(uw.refer_prob_above_min_margin)} and ≤{_percent(uw.refer_prob_loss_max)};
-and the 90% value range may be at most
-{_money(uw.max_acceptable_interval_width_usd)} wide.
-
-Every number above is loaded from `config/economics.yaml`, where each has a
-written rationale. Change the file, restart the app, and the tool runs under
-your assumptions. The full catalog with sources and sensitivity flags is in
-`docs/assumptions.md`.
-"""
-            )
-        with raw:
-            st.json(flip.model_dump(mode="json"))
-
-
-def _render_intro() -> None:
-    """First-visit explainer: what the tool is and how to read it."""
-    import streamlit as st
-
-    with st.expander("First time here? How this works (60 seconds)"):
+    base = verdict.base_valuation
+    adjusted = verdict.valuation
+    renovation_cost = flip.renovation_tiers[verdict.renovation_tier].cost_usd
+    uplift_basis = (
+        "sum of the tier's configured Phase 3 DML estimates"
+        if verdict.uplift_mode == "causal"
+        else "configured percentage for the tier"
+    )
+    with st.expander("How this deal was evaluated"):
         st.markdown(
-            """
-**The one-line idea:** a price prediction is not a buying decision. This tool
-prices a house *with honest uncertainty*, simulates the flip 10,000 times, and
-only approves the deal when the numbers clear three explicit checks.
-
-**What happens when you change an input:**
-
-1. **The house is priced.** A model trained on 1,460 Ames, Iowa sales produces
-   a best-guess value — and, more importantly, a *90% value range* that has
-   been calibrated so that ranges like it contain the true price about 90% of
-   the time. Wide range = the model honestly doesn't know.
-2. **The deal is simulated 10,000 times.** Each simulation draws a plausible
-   resale value from that range, a random holding period, and subtracts
-   purchase price, renovation budget, selling costs, and carrying costs.
-   The result is a full distribution of outcomes, not one hopeful number.
-3. **Three checks issue the verdict.** Is the model sure enough? Is a good
-   profit likely enough? Is a loss unlikely enough? APPROVE needs all three;
-   borderline cases go to REFER; anything else is DECLINE.
-
-**Things worth trying:** nudge the purchase price up until the verdict flips;
-switch neighborhoods and watch the value range widen or tighten; give the
-house a top-quality kitchen and see how little it changes a wide range.
-The deep guide lives in `docs/APP_GUIDE.md`.
-
-*This is a portfolio decision-system built on 2006–2010 Ames, Iowa data —
-a demonstration, not investment advice.*
+            f"""
+1. **Value the input profile.** Phase 1 LightGBM predicts log sale price and applies a
+   retransformation correction to get **{_markdown_money(base.point_value)}**. Phase 2 fits
+   lower and upper quantile models and adjusts both bounds using a separate calibration set. The
+   base {base.nominal_coverage:.0%} interval is **{_markdown_money(base.interval_low)} to
+   {_markdown_money(base.interval_high)}**.
+2. **Apply the renovation assumption.** The {uplift_basis} adds
+   **{_markdown_money(verdict.uplift_amount)}** to the point estimate. The same shift or percentage
+   applies to both bounds. The adjusted estimate is **{_markdown_money(adjusted.point_value)}**.
+3. **Simulate net profit.** Draw resale values from a Normal distribution centered on the
+   scenario estimate. Divide the scenario range width by `2 × {flip.arv_normal_z:g}` for
+   its standard deviation. Draw holding times from a truncated Normal centered at
+   {flip.holding_period_months_base:g} months with a standard deviation of
+   {flip.holding_period_months_std:g}, bounded to {flip.holding_period_months_min:g} to
+   {flip.holding_period_months_max:g} months.
+4. **Subtract the costs for each draw.** Subtract the {_markdown_money(verdict.purchase_price)}
+   purchase price, {_markdown_money(renovation_cost)} renovation budget,
+   {flip.transaction_cost_pct:.1%} of purchase price for transaction costs, and
+   {flip.holding_cost_monthly_pct:.1%} of purchase price per month for carrying costs.
+   Financing is modeled as an all-cash purchase. Apply the three decision checks above
+   to the resulting draw shares and range width.
 """
         )
+        st.caption(
+            "Calibration was assessed on observed Ames sale prices before any scenario "
+            "adjustment. Renovation lift and the resale distribution are modeling assumptions. "
+            "The resulting profit and loss shares have no observed flip outcomes for validation."
+        )
+    with st.expander("Economic configuration"):
+        st.json(flip.model_dump(mode="json"), expanded=False)
 
 
 def _input_overrides(artifacts: AppArtifacts) -> tuple[dict[str, Any], float, str]:
@@ -849,11 +758,28 @@ def _input_overrides(artifacts: AppArtifacts) -> tuple[dict[str, Any], float, st
     options = artifacts.options
     st.sidebar.title("Underwrite a house")
     st.sidebar.caption(
-        "Set the facts below; the verdict updates live. Anything you don't see "
-        "here is filled with the most typical value in the Ames dataset."
+        "The screen updates with each input. Remaining property fields use Ames medians or modes."
     )
 
-    st.sidebar.header("1 · The house")
+    st.sidebar.header("Offer")
+    purchase_price = st.sidebar.number_input(
+        "Purchase price ($)",
+        10_000,
+        1_000_000,
+        125_000,
+        step=1_000,
+        help="The acquisition price before renovation and other costs.",
+    )
+    tiers = artifacts.economics.flip.renovation_tiers
+    tier = st.sidebar.selectbox(
+        "Renovation plan",
+        list(tiers),
+        format_func=lambda name: f"{name.title()} ({_money(tiers[name].cost_usd)})",
+        help="Each plan sets a budget and a resale uplift assumption.",
+    )
+    st.sidebar.caption(f"Scope: {tiers[str(tier)].scope}")
+
+    st.sidebar.header("Property")
     neighborhood_options = options.get("Neighborhood", ["NAmes"])
     kitchen_options = options.get("KitchenQual", ["TA", "Gd", "Ex"])
     garage_finish_options = options.get("GarageFinish", ["None", "Unf", "RFn", "Fin"])
@@ -865,8 +791,7 @@ def _input_overrides(artifacts: AppArtifacts) -> tuple[dict[str, Any], float, st
             index=neighborhood_options.index(defaults.get("Neighborhood"))
             if defaults.get("Neighborhood") in neighborhood_options
             else 0,
-            help="Location is the strongest driver of both value and model certainty. "
-            "Codes are Ames district abbreviations, e.g. NAmes = North Ames.",
+            help="Ames district code. NAmes represents North Ames.",
         ),
         "GrLivArea": st.sidebar.number_input(
             "Living area (sq ft)",
@@ -874,7 +799,7 @@ def _input_overrides(artifacts: AppArtifacts) -> tuple[dict[str, Any], float, st
             6000,
             int(defaults.get("GrLivArea") or 1500),
             step=50,
-            help="Finished above-ground living area — one of the model's top value drivers.",
+            help="Finished above-ground living area in square feet.",
         ),
         "OverallQual": st.sidebar.slider(
             "Overall quality (1–10)",
@@ -938,29 +863,10 @@ def _input_overrides(artifacts: AppArtifacts) -> tuple[dict[str, Any], float, st
             index=garage_finish_options.index(defaults.get("GarageFinish"))
             if defaults.get("GarageFinish") in garage_finish_options
             else 0,
-            help="Interior finish of the garage: Unf=unfinished, RFn=rough-finished, Fin=finished.",
+            help="Unf means unfinished, RFn means rough-finished, and Fin means finished.",
         ),
     }
 
-    st.sidebar.header("2 · The deal")
-    purchase_price = st.sidebar.number_input(
-        "Purchase price ($)",
-        10_000,
-        1_000_000,
-        int(defaults.get("SalePrice") or 140_000),
-        step=5_000,
-        help="What you would actually pay for the house, before renovation. "
-        "This is the number the whole verdict hinges on — try nudging it.",
-    )
-    tiers = artifacts.economics.flip.renovation_tiers
-    tier = st.sidebar.selectbox(
-        "Renovation plan",
-        list(tiers),
-        format_func=lambda name: f"{name} — {_money(tiers[name].cost_usd)}",
-        help="Each plan has a budget and scope (see the assumptions panel). "
-        "The value it adds comes from the project's causal Phase 3 estimates.",
-    )
-    st.sidebar.caption(f"Scope: {tiers[str(tier)].scope}")
     return overrides, float(purchase_price), str(tier)
 
 
@@ -972,20 +878,18 @@ def main() -> None:
         raise ImportError("Streamlit is required for the app. Install with `make setup`.") from exc
 
     st.set_page_config(
-        page_title="Margin of Error — Flip Underwriter",
+        page_title="Margin of Error | Property Underwriting",
         page_icon="🏠",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     _inject_css()
 
     st.title("Margin of Error")
-    st.markdown(
-        "**Should you buy this house to flip?** This tool doesn't just predict the "
-        "price — it prices its own uncertainty, simulates the deal 10,000 times, "
-        "and refuses to approve what the model can't confidently value."
+    st.caption(
+        "A fix-and-flip screening tool based on Ames, Iowa sales from 2006 to 2010. "
+        "Adjust the property or offer to see which checks drive the decision."
     )
-    _render_intro()
 
     try:
         artifacts = _load_for_streamlit()
@@ -1006,106 +910,64 @@ def main() -> None:
     _render_gate_checks(verdict, artifacts.economics)
 
     st.divider()
-    st.subheader("What is the house worth?")
+    st.subheader("Resale valuation")
     st.caption(
-        "The blue band is the model's calibrated 90% value range *after* your chosen "
-        "renovation — ranges like this contain the true price about 9 times in 10. "
-        "The dot is the single best guess; the dashed line is what you'd pay. "
-        "A wide band is the model saying, honestly, that it does not know."
+        "The band shows the base sale-price interval adjusted by the selected renovation "
+        "assumption. The dot is the adjusted point estimate. The dashed line is the offer."
     )
     v = verdict.valuation
-    c1, c2, c3 = st.columns(3)
-    c1.metric(
-        "Best-guess value (after reno)",
-        _money(v.point_value),
-        help="The point estimate — the number a naive tool would stop at.",
-    )
-    c2.metric(
-        "90% value range",
-        f"{_money(v.interval_low)} – {_money(v.interval_high)}",
-        help="Calibrated so ranges like this contain the true price ~90% of the time.",
-    )
-    c3.metric(
-        "Range width",
-        _money(v.interval_width),
-        help="The number the uncertainty check gates on. Narrow = confident model.",
-    )
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Scenario point estimate", _money(v.point_value))
+    c2.metric("Resale range low", _money(v.interval_low))
+    c3.metric("Resale range high", _money(v.interval_high))
+    c4.metric("Range width", _money(v.interval_width))
     st.plotly_chart(_interval_chart(verdict), width="stretch", config={"displayModeBar": False})
 
     st.divider()
-    st.subheader(f"If you pay {_money(verdict.purchase_price)}, how does the flip go?")
-    reno_cost = artifacts.economics.flip.renovation_tiers[verdict.renovation_tier].cost_usd
-    mao = maximum_allowable_offer(v.point_value, reno_cost, artifacts.economics.flip)
+    st.subheader("Simulated profit")
+    flip = artifacts.economics.flip
+    reno_cost = flip.renovation_tiers[verdict.renovation_tier].cost_usd
+    mao = maximum_allowable_offer(v.point_value, reno_cost, flip)
     st.caption(
-        f"10,000 simulated flips at the **{verdict.renovation_tier}** renovation tier "
-        f"({_money(reno_cost)} budget). Each simulation draws a resale value from the "
-        "range above and a realistic holding period, then subtracts every cost. "
-        f"For reference, the traditional “70% rule” would cap the offer for this house "
-        f"at about {_money(mao)}."
+        f"{len(verdict.profit_draws):,} draws at a {_markdown_money(verdict.purchase_price)} offer "
+        f"and {_markdown_money(reno_cost)} renovation budget. A reference offer is "
+        f"{_markdown_money(mao)} using {flip.acquisition_arv_factor:.0%} of estimated resale value "
+        "less the renovation budget."
     )
     p1, p2, p3, p4 = st.columns(4)
-    p1.metric(
-        "Average outcome",
-        _money(verdict.expected_profit),
-        help="The mean profit across all 10,000 simulations.",
-    )
-    p2.metric(
-        "Bad case (P10)",
-        _money(verdict.profit_p10),
-        help="1 in 10 simulations ends worse than this.",
-    )
-    p3.metric(
-        "Good case (P90)",
-        _money(verdict.profit_p90),
-        help="1 in 10 simulations ends better than this.",
-    )
-    p4.metric(
-        "Chance of losing money",
-        _percent(verdict.prob_loss),
-        help="Share of simulations that end below break-even.",
-    )
+    p1.metric("Mean profit", _money(verdict.expected_profit))
+    p2.metric("10th percentile", _money(verdict.profit_p10), help="10% of draws end lower.")
+    p3.metric("90th percentile", _money(verdict.profit_p90), help="10% of draws end higher.")
+    p4.metric("Draws below $0", _percent(verdict.prob_loss))
     st.plotly_chart(_profit_chart(verdict), width="stretch", config={"displayModeBar": False})
+    st.caption("Loss and profit shares describe the simulation under the configured assumptions.")
 
+    _render_methods(verdict, artifacts.economics)
     guidance = _guidance_frame(verdict)
     if not guidance.empty:
         st.divider()
-        st.subheader("Which upgrades actually pay?")
+        st.subheader("Renovation estimates")
         st.caption(
-            "Value-added figures are the project's *causal* estimates (double machine "
-            "learning on Ames sales) — what the upgrade itself adds, after stripping out "
-            "the fact that nicer houses tend to have nicer everything. Costs are "
-            "documented national-average assumptions. Market-wide averages, not quotes "
-            "for this specific house — and note the project's core finding: no upgrade "
-            "story rescues a deal the uncertainty check has already declined."
+            "Phase 3 uses cross-fitted double machine learning to adjust for measured "
+            "differences between Ames properties. Lift estimates are market averages. "
+            "The comparison uses configured costs and can be biased by unmeasured factors. "
+            "Rows describe individual upgrades. The selected plan uses its own tier assumptions."
         )
         st.dataframe(
             guidance,
             hide_index=True,
             width="stretch",
             column_config={
-                "Value added": st.column_config.NumberColumn(
-                    format="$%d", help="Causal (DML) estimate of resale value added."
+                "Estimated lift": st.column_config.NumberColumn(
+                    format="dollar", help="Adjusted average resale estimate per step or unit."
                 ),
-                "Typical cost": st.column_config.NumberColumn(
-                    format="$%d", help="National-average cost assumption for the work."
-                ),
-                "Net gain": st.column_config.NumberColumn(
-                    format="$%d", help="Value added minus typical cost."
-                ),
-                "Added per $1 spent": st.column_config.NumberColumn(
-                    format="%.2f", help="Above 1.00, the upgrade adds more than it costs."
-                ),
+                "Cost assumption": st.column_config.NumberColumn(format="dollar"),
+                "Lift less cost": st.column_config.NumberColumn(format="dollar"),
+                "Lift per $1": st.column_config.NumberColumn(format="%.2f"),
             },
         )
 
-    st.divider()
-    _render_assumptions(artifacts.economics)
-    st.caption(
-        "Margin of Error is a portfolio decision-system built on 2006–2010 Ames, Iowa "
-        "data — a demonstration of uncertainty-aware underwriting, not investment "
-        "advice. How to use it well: `docs/APP_GUIDE.md` · the full story: "
-        "`docs/PROJECT_EXPLAINER.md`."
-    )
+    st.caption("See `docs/APP_GUIDE.md` for worked examples and the evaluation design.")
 
 
 if __name__ == "__main__":

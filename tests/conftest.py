@@ -1,7 +1,7 @@
 """Shared pytest fixtures for the Margin of Error test suite.
 
 All fixtures that synthesize DataFrames create the minimum required columns
-for schema validation. The goal is to test logic, not real data — real-data
+for schema validation. The goal is to test logic, not real data, real-data
 tests run only when data files are present (see the `data_present` fixture).
 """
 

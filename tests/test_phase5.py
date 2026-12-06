@@ -76,3 +76,41 @@ def test_all_referenced_figures_exist(repo_root: Path) -> None:
     assert referenced, "Expected at least one referenced figure"
     missing = [rel for rel in sorted(referenced) if not (repo_root / rel).exists()]
     assert not missing, f"Missing referenced figure files: {missing}"
+
+
+def test_app_explains_price_changes_and_width_override(repo_root: Path) -> None:
+    """The shipped app renders the worked cases and their binding checks."""
+    from streamlit.testing.v1 import AppTest
+
+    path = repo_root / "src/margin_of_error/app/underwriting.py"
+    app = AppTest.from_file(str(path), default_timeout=25).run()
+
+    def assert_screen(expected_verdict: str, expected_width: str, check_text: str) -> None:
+        assert not app.exception
+        assert not app.error
+        assert any(f">{expected_verdict}</div>" in block.value for block in app.markdown)
+        assert any(check_text in block.value for block in app.markdown)
+        assert next(metric.value for metric in app.metric if metric.label == "Range width") == (
+            expected_width
+        )
+
+    def set_offer(offer: int) -> None:
+        next(
+            widget for widget in app.sidebar.number_input if widget.label == "Purchase price ($)"
+        ).set_value(offer)
+
+    assert_screen("APPROVE", "$38,750", "66.42% of draws exceed")
+    set_offer(127_000)
+    app.run()
+    assert_screen("REFER", "$38,750", "59.37% of draws exceed")
+    set_offer(130_000)
+    app.run()
+    assert_screen("DECLINE", "$38,750", "48.12% of draws exceed")
+
+    set_offer(110_000)
+    next(
+        widget for widget in app.sidebar.number_input if widget.label == "Living area (sq ft)"
+    ).set_value(3_500)
+    app.sidebar.slider[0].set_value(9)
+    app.run()
+    assert_screen("DECLINE", "$244,779", "98.39% of draws exceed")

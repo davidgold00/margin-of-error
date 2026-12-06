@@ -1,7 +1,7 @@
 """Tests for the Phase 4 walk-forward crash backtest.
 
 Fast tests exercise the aggregation math (drawdown, hit rate, coverage weighting,
-cumulative P&L) on hand-built results — no model fitting. One `slow` test runs the
+cumulative P&L) on hand-built results, no model fitting. One `slow` test runs the
 real backtest on the full Ames dataset and asserts the no-look-ahead invariant plus
 structural sanity checks.
 """

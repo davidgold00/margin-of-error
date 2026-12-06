@@ -52,7 +52,7 @@ class FeatureDefinition:
 DataDictionary = dict[str, FeatureDefinition]
 
 # Pattern for a code line: 2+ leading whitespace, a code token, then a separator
-# (tab(s) or 2+ spaces — the real description file uses spaces; some conversions use tabs),
+# (tab(s) or 2+ spaces, the real description file uses spaces; some conversions use tabs),
 # then the description text.
 _CODE_PATTERN = re.compile(r"^\s{2,}(\S.*?)(?:\t+|\s{2,})(.+)$")
 # Pattern for a feature header: "ColumnName: Description" (no leading whitespace)

@@ -1,5 +1,5 @@
 # ============================================================
-# Margin of Error — Economic Assumptions
+# Margin of Error, Economic Assumptions
 # Version: 0.1.0  |  All PLACEHOLDER values must be reviewed
 # before Phase 2 analysis. Search for "PLACEHOLDER" to find them.
 # Sources are stated estimates unless a citation is given.
@@ -19,7 +19,7 @@ transaction:
 holding:
   # Monthly carry cost as a fraction of purchase price
   # Includes: property taxes, hazard insurance, utilities, basic maintenance
-  # Rationale: ~6% annual cost / 12 months = 0.5% per month [PLACEHOLDER — Iowa-specific taxes
+  # Rationale: ~6% annual cost / 12 months = 0.5% per month [PLACEHOLDER, Iowa-specific taxes
   #            run ~1.5% annually; adjust when we have county data]
   monthly_cost_pct: 0.005   # PLACEHOLDER
 
@@ -33,7 +33,7 @@ financing:
   # Rationale: U.S. hard-money rates ranged 9–13% in 2023–2024; 10% is mid-range.
   # Source: stated estimate. In the Ames dataset era (2006–2010) rates were lower; Phase 4
   #         backtest should use a time-varying rate series.
-  hard_money_rate: 0.10     # PLACEHOLDER — use time-series for Phase 4
+  hard_money_rate: 0.10     # PLACEHOLDER, use time-series for Phase 4
 
   # Loan-to-value ratio at acquisition
   # Rationale: hard-money lenders typically lend 65–80% of purchase price.
@@ -45,7 +45,7 @@ renovation:
   # Source: Remodeling Magazine Cost vs. Value Report 2023 (national averages).
   # CRITICAL PLACEHOLDER: All figures are national averages. Iowa labor and material
   # costs are typically 10–25% below national; adjust before production use.
-  kitchen_minor_remodel_usd: 27000    # [Remodeling Mag 2023 national avg — PLACEHOLDER]
+  kitchen_minor_remodel_usd: 27000    # [Remodeling Mag 2023 national avg, PLACEHOLDER]
   bath_addition_usd: 49000            # Full bathroom addition [PLACEHOLDER]
   bath_remodel_usd: 11000             # Minor bath remodel [PLACEHOLDER]
   basement_finish_per_sqft_usd: 35    # Wide range: $25–75/sqft [PLACEHOLDER]
@@ -70,7 +70,7 @@ profit:
   # Minimum as a fraction of After-Repair Value (ARV)
   # Rationale: 10% margin of ARV leaves headroom for cost overruns and market moves.
   # Source: stated assumption; industry "70% rule" implies ~30% gross, but that's pre-cost.
-  minimum_margin_pct: 0.10  # PLACEHOLDER — subject to sensitivity analysis in Phase 2
+  minimum_margin_pct: 0.10  # PLACEHOLDER, subject to sensitivity analysis in Phase 2
 
   # Absolute floor regardless of percentage (protects against tiny-deal edge cases)
   # Rationale: $20k net profit is roughly the minimum that compensates for opportunity cost.
@@ -84,24 +84,24 @@ profit:
 # ============================================================
 flip:
   # Acquisition price model for the dataset-wide pass: the standard flip
-  # "70% rule" — Maximum Allowable Offer = factor * ARV - renovation cost.
+  # "70% rule", Maximum Allowable Offer = factor * ARV - renovation cost.
   # This sets a purchase price that targets ~30% of ARV as gross margin before
   # transaction/holding costs. The investor buys below the model's predicted
   # value; whether the model's UNCERTAINTY still fits inside that margin is the
   # whole question of Phase 2. See docs/decisions.md § ADR-012.
-  acquisition_arv_factor: 0.70   # PLACEHOLDER — industry "70% rule"
+  acquisition_arv_factor: 0.70   # PLACEHOLDER, industry "70% rule"
 
   # Phase 4 backtest acquisition regimes (factor applied to predicted ARV to set the
   # purchase price). Two regimes are compared to show WHEN uncertainty discipline pays:
-  #   conservative_flip (0.70) — the industry 70% rule; ~30% margin dwarfs a 6% market
+  #   conservative_flip (0.70), the industry 70% rule; ~30% margin dwarfs a 6% market
   #                              move, so model/regime risk is second-order (ADR-025).
-  #   ibuyer (0.85)            — an aggressive iBuyer buying near model value (the Zillow
+  #   ibuyer (0.85) buys closer to model value (the Zillow
   #                              Offers posture). 0.85 leaves ~15% gross to cover the ~9%
   #                              round-trip (txn + carry) plus a thin profit; at this margin
   #                              model error and regime drift push over-valued homes
-  #                              underwater — the regime where the anti-Zillow guardrail
+  #                              underwater, the regime where the anti-Zillow guardrail
   #                              earns its keep. (0.90 was too thin: it leaves ~1.7% and the
-  #                              loss-averse rule then declines every deal — see ADR-025.)
+  #                              loss-averse rule then declines every deal, see ADR-025.)
   # See docs/decisions.md § ADR-025. These are METHODOLOGY scenarios, not new economics.
   backtest_acquisition_regimes:
     conservative_flip: 0.70
@@ -111,7 +111,7 @@ flip:
   # Rationale: ~6% covers selling agent commission + transfer taxes + closing.
   # Industry estimate (iBuyer disclosures, NAR). Applied per the Phase 2 brief's
   # profit formula. Flagged for Phase 5 sensitivity.
-  transaction_cost_pct: 0.06     # PLACEHOLDER — industry estimate
+  transaction_cost_pct: 0.06     # PLACEHOLDER, industry estimate
 
   # Monthly carry cost as a fraction of purchase price.
   # Components: property tax + hazard insurance + utilities + maintenance + opportunity.
@@ -138,12 +138,12 @@ flip:
 
   # Renovation tiers: cost to execute and assumed ARV uplift (conservative PRIORS).
   # Basis: HomeAdvisor / Remodeling Magazine ranges (national). Phase 3 replaces the
-  # uplift priors with data-derived causal estimates — these are NOT findings.
+  # uplift priors with data-derived causal estimates, these are NOT findings.
   renovation_tiers:
     minimal:
       cost_usd: 8000
       value_uplift_pct: 0.04
-      scope: "Cosmetic — paint, fixtures, landscaping, minor repairs"
+      scope: "Cosmetic: paint, fixtures, landscaping, minor repairs"
     moderate:
       cost_usd: 25000
       value_uplift_pct: 0.10

@@ -1,13 +1,13 @@
 """Pandera validation schemas for the Ames housing datasets.
 
 Schemas enforce the structural contract expected by downstream pipelines.
-They are deliberately non-exhaustive (strict=False) — they validate the columns
+They are deliberately non-exhaustive (strict=False), they validate the columns
 we care about without rejecting data that has extra columns we haven't accounted for.
 
 Three schemas are provided:
-    KAGGLE_TRAIN_SCHEMA  — validates train.csv (includes SalePrice)
-    KAGGLE_TEST_SCHEMA   — validates test.csv (no SalePrice)
-    AMES_FULL_SCHEMA     — validates AmesHousing.csv (full De Cock dataset)
+    KAGGLE_TRAIN_SCHEMA  · validates train.csv (includes SalePrice)
+    KAGGLE_TEST_SCHEMA   · validates test.csv (no SalePrice)
+    AMES_FULL_SCHEMA     · validates AmesHousing.csv (full De Cock dataset)
 
 Design notes:
 - Ranges are based on the known Ames dataset distribution (De Cock 2011).
@@ -67,7 +67,7 @@ KAGGLE_TRAIN_SCHEMA = DataFrameSchema(
         # GrLivArea should not implausibly large
         pa.Check(
             lambda df: (df["GrLivArea"] <= 6_000).all(),
-            error="GrLivArea exceeds 6,000 sqft — likely data error",
+            error="GrLivArea exceeds 6,000 sqft, likely data error",
         ),
     ],
     coerce=False,
