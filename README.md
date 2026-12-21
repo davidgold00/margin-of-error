@@ -4,6 +4,13 @@
 
 On held-out Ames, Iowa sales, the 90% valuation interval covered **264 of 292 homes (90.4%)** and was **\$64,025 wide at the median**. In a separate historical simulation, adding an uncertainty screen at thin-margin purchase prices reduced maximum drawdown from **\$129,522 to \$21,257** while reducing aggregate simulated profit from **\$12.65M to \$4.95M**.
 
+**Research extension: adaptive calibration.** On 989 historical sales from
+2009–2010, calibrating by model-predicted price and property age reduced the
+worst-group interval miss rate by 10.7% relative, but missed the 25% target.
+Overall coverage was 890/989, just below 90%. Median range width increased
+1.87%. The global correction and app remain unchanged. [Temporal replay and
+reproduction](docs/ADAPTIVE_CALIBRATION.md)
+
 ## Try the underwriting app
 
 From a fresh checkout, use Python 3.12 and run the following. The saved models and feature defaults ship with the repository.

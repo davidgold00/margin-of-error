@@ -1,0 +1,260 @@
+{
+  "source_sha256": "c19025a291d77537fcc35b566e447e55da04397652733ae4d2a14ba3b0e2b8b2",
+  "source_rows": 2930,
+  "test_years": [
+    2009,
+    2010
+  ],
+  "seed": 42,
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.8.0",
+    "lightgbm": "4.6.0",
+    "pandera": "0.37.1",
+    "pydantic": "2.14.4"
+  },
+  "generation": [
+    {
+      "year": 2009,
+      "latest_training_year": 2008,
+      "fit_rows": 1552,
+      "calibration_rows": 389,
+      "test_rows": 648,
+      "fit_predicted_midpoint_cutoff_usd": 164109.37824155373,
+      "global_q_log": 0.04831425409986245,
+      "group_calibration": {
+        "lower-price / newer": {
+          "count": 43,
+          "q_log": 0.04164393307405412,
+          "fallback": false
+        },
+        "lower-price / older": {
+          "count": 142,
+          "q_log": 0.05391049694868855,
+          "fallback": false
+        },
+        "higher-price / newer": {
+          "count": 159,
+          "q_log": 0.0486257001714705,
+          "fallback": false
+        },
+        "higher-price / older": {
+          "count": 45,
+          "q_log": 0.09224438897433451,
+          "fallback": false
+        }
+      },
+      "raw_crossings": {
+        "fit": 0,
+        "calibration": 0,
+        "test": 0
+      },
+      "corrected_inversions": {
+        "global": 0,
+        "adaptive": 0
+      }
+    },
+    {
+      "year": 2010,
+      "latest_training_year": 2009,
+      "fit_rows": 2071,
+      "calibration_rows": 518,
+      "test_rows": 341,
+      "fit_predicted_midpoint_cutoff_usd": 161222.45101221884,
+      "global_q_log": 0.06597243491218308,
+      "group_calibration": {
+        "lower-price / newer": {
+          "count": 63,
+          "q_log": 0.06975175940535117,
+          "fallback": false
+        },
+        "lower-price / older": {
+          "count": 202,
+          "q_log": 0.07713921039077043,
+          "fallback": false
+        },
+        "higher-price / newer": {
+          "count": 207,
+          "q_log": 0.04937188224388933,
+          "fallback": false
+        },
+        "higher-price / older": {
+          "count": 46,
+          "q_log": 0.09859036917218589,
+          "fallback": false
+        }
+      },
+      "raw_crossings": {
+        "fit": 0,
+        "calibration": 0,
+        "test": 1
+      },
+      "corrected_inversions": {
+        "global": 0,
+        "adaptive": 0
+      }
+    }
+  ],
+  "results": {
+    "overall": {
+      "n": 989,
+      "pooled_fallback": 0,
+      "global": {
+        "misses": 102,
+        "coverage": 0.8968655207280081,
+        "median_width_usd": 63312.821637281566,
+        "over_width_cap": 539,
+        "review_flag": 539
+      },
+      "adaptive": {
+        "misses": 99,
+        "coverage": 0.8998988877654196,
+        "median_width_usd": 64499.659565374764,
+        "over_width_cap": 553,
+        "review_flag": 553
+      }
+    },
+    "by_group": {
+      "lower-price / newer": {
+        "n": 147,
+        "pooled_fallback": 0,
+        "global": {
+          "misses": 9,
+          "coverage": 0.9387755102040817,
+          "median_width_usd": 45862.35382460442,
+          "over_width_cap": 34,
+          "review_flag": 34
+        },
+        "adaptive": {
+          "misses": 9,
+          "coverage": 0.9387755102040817,
+          "median_width_usd": 44128.46787682925,
+          "over_width_cap": 33,
+          "review_flag": 33
+        }
+      },
+      "lower-price / older": {
+        "n": 366,
+        "pooled_fallback": 0,
+        "global": {
+          "misses": 56,
+          "coverage": 0.8469945355191257,
+          "median_width_usd": 57008.70298551729,
+          "over_width_cap": 167,
+          "review_flag": 167
+        },
+        "adaptive": {
+          "misses": 50,
+          "coverage": 0.8633879781420765,
+          "median_width_usd": 59432.71107182102,
+          "over_width_cap": 179,
+          "review_flag": 179
+        }
+      },
+      "higher-price / newer": {
+        "n": 401,
+        "pooled_fallback": 0,
+        "global": {
+          "misses": 27,
+          "coverage": 0.9326683291770573,
+          "median_width_usd": 76710.19645354548,
+          "over_width_cap": 278,
+          "review_flag": 278
+        },
+        "adaptive": {
+          "misses": 33,
+          "coverage": 0.9177057356608479,
+          "median_width_usd": 74764.46940160733,
+          "over_width_cap": 267,
+          "review_flag": 267
+        }
+      },
+      "higher-price / older": {
+        "n": 75,
+        "pooled_fallback": 0,
+        "global": {
+          "misses": 10,
+          "coverage": 0.8666666666666667,
+          "median_width_usd": 91541.43570023961,
+          "over_width_cap": 60,
+          "review_flag": 60
+        },
+        "adaptive": {
+          "misses": 7,
+          "coverage": 0.9066666666666666,
+          "median_width_usd": 106799.59180318154,
+          "over_width_cap": 74,
+          "review_flag": 74
+        }
+      }
+    },
+    "eligible_groups": [
+      "lower-price / newer",
+      "lower-price / older",
+      "higher-price / newer",
+      "higher-price / older"
+    ],
+    "worst_miss_rate_global": 0.15300546448087432,
+    "worst_miss_rate_adaptive": 0.1366120218579235,
+    "worst_miss_relative_reduction": 0.10714285714285708,
+    "median_width_ratio": 1.0187456173552425,
+    "gates": {
+      "all_groups_adequate": true,
+      "worst_miss_relative_reduction_at_least_25pct": false,
+      "overall_coverage_at_least_90pct": false,
+      "median_width_no_more_than_105pct": true
+    },
+    "gate_passed": false
+  },
+  "by_year": {
+    "2009": {
+      "n": 648,
+      "pooled_fallback": 0,
+      "global": {
+        "misses": 63,
+        "coverage": 0.9027777777777778,
+        "median_width_usd": 67585.64930588157,
+        "over_width_cap": 374,
+        "review_flag": 374
+      },
+      "adaptive": {
+        "misses": 59,
+        "coverage": 0.9089506172839507,
+        "median_width_usd": 68739.88500021929,
+        "over_width_cap": 390,
+        "review_flag": 390
+      }
+    },
+    "2010": {
+      "n": 341,
+      "pooled_fallback": 0,
+      "global": {
+        "misses": 39,
+        "coverage": 0.8856304985337243,
+        "median_width_usd": 58614.02229151715,
+        "over_width_cap": 165,
+        "review_flag": 165
+      },
+      "adaptive": {
+        "misses": 40,
+        "coverage": 0.8826979472140762,
+        "median_width_usd": 58020.375200744515,
+        "over_width_cap": 163,
+        "review_flag": 163
+      }
+    }
+  },
+  "bootstrap": {
+    "valid_draws": 2000,
+    "months": 19,
+    "overall_miss_rate_difference_95pct": [
+      -0.010496629093243918,
+      0.004226699226699227
+    ],
+    "worst_miss_rate_difference_95pct": [
+      -0.04597701149425287,
+      -0.005599925920781529
+    ]
+  }
+}
