@@ -47,6 +47,12 @@ The Phase 2 coverage test holds out the interval model's test rows. The accompan
 
 The point rule’s \$129,522 drawdown occurred in February 2007, before the defined 2008 to 2010 downturn. Within that window, its maximum drawdown was \$43,581 versus \$21,257 for the uncertainty screen. The screen increased the share of profitable downturn deals by **11.5 percentage points** and gave up **\$7.70M** in aggregate simulated profit across all evaluation months. Buy-all had the highest aggregate profit and no drawdown in its monthly cumulative series. The replay assumes every selected offer is accepted, uses recorded sale prices as resale proxies, excludes renovation, and applies no capital or capacity limit. Ames median sale prices fell **6.1%** from peak to trough. At 70% acquisition pricing, all three rules had zero monthly drawdown. [Monthly ledger](reports/phase4_backtest_periods.csv) · [70% pricing chart](reports/figures/04c_conservative_regime_pnl.png)
 
+### Research extension: does local calibration improve reliability?
+
+A separate replay on **989 recorded Ames sales from 2009 to 2010** compared the same quantile models with global and age/predicted-price group corrections. The worst-group miss rate fell from **15.30% to 13.66%** (10.7% fewer misses relative to baseline, below the 25% target). Overall coverage was 890/989 (89.9899%, just below 90%) and median interval width grew 1.87%. The full acceptance test failed. The app still uses the global correction. These years were already used in earlier research; this is a new-endpoint historical replay, not independent confirmation.
+
+[Read the results, protocol and reproduction steps](https://github.com/davidgold00/margin-of-error/blob/72e5f72b40f1da75a67a4b04711807174071c6ff/docs/ADAPTIVE_CALIBRATION.md) · [Research pull request](https://github.com/davidgold00/margin-of-error/pull/1)
+
 ## How the app makes a decision
 
 1. **Estimate value.** LightGBM provides a point estimate. Two quantile models and a conformal correction provide a base sale-price interval. Unentered property fields use saved Ames medians and modes.
